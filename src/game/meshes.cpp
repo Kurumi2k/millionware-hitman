@@ -82,17 +82,20 @@ bool IsSkinned(std::uintptr_t entry)
            memory::ReadOr<std::uint8_t>(entry + field::kEntryStrides + 1) == field::kWeightStreamStride;
 }
 
-void Run(DrawMeshFn* original, void* context, std::uintptr_t entry, std::uintptr_t third, std::uintptr_t fourth)
+// `single` is false when one call draws several characters, which cannot share an owner.
+void Run(DrawMeshFn* original, void* context, std::uintptr_t entry, std::uintptr_t third, std::uintptr_t fourth,
+         bool single)
 {
     t_skinned = IsSkinned(entry);
     g_all.fetch_add(1, std::memory_order_relaxed);
     if (t_skinned) {
-        t_owner = FindOwner();
+        t_owner = single ? FindOwner() : kUnknown;
         g_skinned.fetch_add(1, std::memory_order_relaxed);
         g_owners[t_owner].fetch_add(1, std::memory_order_relaxed);
     }
     original(context, entry, third, fourth);
     t_skinned = false;
+    t_transform = 0; // some draws write no transform and must not inherit this one
 }
 
 std::uintptr_t HookedFillInstance(std::uintptr_t a, std::uintptr_t b, std::uintptr_t c, std::uintptr_t transform,
@@ -105,12 +108,13 @@ std::uintptr_t HookedFillInstance(std::uintptr_t a, std::uintptr_t b, std::uintp
 
 void HookedDraw(void* context, std::uintptr_t entry, std::uintptr_t third, std::uintptr_t fourth)
 {
-    Run(g_originalDraw, context, entry, third, fourth);
+    Run(g_originalDraw, context, entry, third, fourth, true);
 }
 
 void HookedDrawInstanced(void* context, std::uintptr_t entry, std::uintptr_t third, std::uintptr_t fourth)
 {
-    Run(g_originalDrawInstanced, context, entry, third, fourth);
+    // The third argument is the number of instances.
+    Run(g_originalDrawInstanced, context, entry, third, fourth, static_cast<std::uint32_t>(third) == 1);
 }
 
 } // namespace
