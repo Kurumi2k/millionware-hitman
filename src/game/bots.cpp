@@ -30,7 +30,7 @@ AddSoundFn* g_originalAddSound = nullptr;
 // Stands in for the frame's time event: no time has passed.
 alignas(16) const unsigned char kNoTime[0x40] = {};
 
-// Animation entities of the standing actors and entities of the dead ones, both sorted.
+// Animation entities of the standing actors and entities of the downed ones, both sorted.
 // Written on the render thread and read by the game's update.
 std::shared_mutex g_mutex;
 std::vector<std::uintptr_t> g_animations;
@@ -47,7 +47,7 @@ bool Passive()
     return Frozen() || g_settings.misc.noBotAction.IsOn();
 }
 
-// Takes the player and dead bodies out of what the AI can perceive, or puts them back. Runs
+// Takes the player and downed bodies out of what the AI can perceive, or puts them back. Runs
 // on the game's update thread, because the setter notifies the AI immediately.
 void UpdatePerception()
 {
@@ -88,8 +88,14 @@ void UpdatePerception()
         }
 
         const bool isPlayer = owner == player;
-        if (!isPlayer && !std::binary_search(g_bodies.begin(), g_bodies.end(), owner))
+        if (!isPlayer && !std::binary_search(g_bodies.begin(), g_bodies.end(), owner)) {
+            // Woken up: others must be able to see this actor again.
+            if (known != hidden.end()) {
+                setPerceptible(record, true);
+                hidden.erase(known);
+            }
             continue;
+        }
         ++(isPlayer ? playerRecords : bodyRecords);
         if (memory::ReadOr<std::uint8_t>(record + field::kPerceptible)) {
             setPerceptible(record, false);

@@ -56,6 +56,8 @@ constexpr std::size_t kRoleFlags = 0x10DA;     // byte
 constexpr std::uint8_t kContractTarget = 1 << 0;
 constexpr std::size_t kStateFlags = 0x10DB;    // byte
 constexpr std::uint8_t kSpare = 1 << 0;        // set on the unused "John/Jane Doe" actors
+constexpr std::size_t kLifeState = 0x10E8;     // int: 1 while conscious
+constexpr int kUnconscious = 3;
 constexpr std::size_t kSize = 0x13A0;
 } // namespace actor
 

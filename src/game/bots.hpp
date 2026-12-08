@@ -11,7 +11,7 @@ using PlayerEntity = std::uintptr_t (*)();
 bool Install(PlayerEntity playerEntity);
 
 // Call once per frame with the actors that are still standing (ZActor addresses) and the
-// entities of the dead ones.
+// entities of the downed ones.
 void Update(const std::vector<std::uintptr_t>& actors, std::vector<std::uintptr_t> bodies);
 
 } // namespace bots

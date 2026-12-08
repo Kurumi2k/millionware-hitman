@@ -33,7 +33,7 @@ struct Vec3 {
 enum ActorFlag : std::uint32_t {
     kArmed = 1 << 0,    // not detected yet
     kEnforcer = 1 << 1, // has outfits they can see through
-    kDown = 1 << 2,     // no hit points left
+    kDown = 1 << 2,     // dead or unconscious
 };
 
 struct Actor {

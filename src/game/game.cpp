@@ -96,6 +96,15 @@ bool ReadPosition(std::uintptr_t actorEntity, Vec3& out)
     return spatial && Read(spatial + offsets::spatial::kWorldMatrix + 9 * sizeof(float), out);
 }
 
+// Dead or unconscious. An unconscious actor keeps its hit points.
+bool IsDown(std::uintptr_t actor)
+{
+    float hitPoints = 0;
+    if (Read(actor + offsets::actor::kHitPoints, hitPoints) && hitPoints <= 0.0f)
+        return true;
+    return ReadOr<int>(actor + offsets::actor::kLifeState) == offsets::actor::kUnconscious;
+}
+
 bool ReadActor(const ActorRef& ref, Actor& actor)
 {
     namespace field = offsets::actor;
@@ -113,11 +122,10 @@ bool ReadActor(const ActorRef& ref, Actor& actor)
     actor.isTarget = (ReadOr<std::uint8_t>(ref.actor + field::kRoleFlags) & field::kContractTarget) != 0;
 
     float hitPoints = 0;
-    if (Read(ref.actor + field::kHitPoints, hitPoints)) {
+    if (Read(ref.actor + field::kHitPoints, hitPoints))
         actor.health = std::clamp(hitPoints / 100.0f, 0.0f, 1.0f);
-        if (hitPoints <= 0.0f)
-            actor.flags |= kDown;
-    }
+    if (IsDown(ref.actor))
+        actor.flags |= kDown;
     if (HasElements(ref.actor + field::kEnforcedOutfits))
         actor.flags |= kEnforcer;
     return true;
@@ -174,14 +182,14 @@ void Update()
 
     if (!IsKnownBuild())
         return;
-    // Dead actors are kept apart: they must still finish falling when bots are frozen.
+    // Downed actors are kept apart: they must still finish falling when bots are frozen.
     std::vector<std::uintptr_t> standing;
     std::vector<std::uintptr_t> bodies;
     for (const ActorRef& ref : ActiveActors()) {
-        if (ReadOr<float>(ref.actor + offsets::actor::kHitPoints) > 0.0f)
-            standing.push_back(ref.actor);
-        else
+        if (IsDown(ref.actor))
             bodies.push_back(ref.entity);
+        else
+            standing.push_back(ref.actor);
     }
     bots::Update(standing, std::move(bodies));
 }

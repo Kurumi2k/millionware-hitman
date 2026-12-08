@@ -36,7 +36,7 @@ next to the DLL.
 | Auto pistol (any single shot firearm) | working |
 | No spread, no recoil (all firearms you hold) | working |
 | Freeze bots, no bot action | working |
-| Super stealth | hiding the player works; blocking noises and dead bodies needs in-game testing |
+| Super stealth | working; hiding unconscious bodies needs in-game testing |
 | Airwalk | not implemented |
 
 ## Layout
