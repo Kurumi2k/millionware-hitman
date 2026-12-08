@@ -55,6 +55,7 @@ add_library(Hitman2Trainer SHARED
     src/game/weapon_dump.cpp
     src/game/weapons.cpp
     src/hooks/hook.cpp
+    src/hooks/input.cpp
     src/hooks/renderer.cpp
     src/ui/menu.cpp
     src/ui/theme.cpp
@@ -63,4 +64,4 @@ add_library(Hitman2Trainer SHARED
 target_include_directories(Hitman2Trainer PRIVATE src)
 target_compile_definitions(Hitman2Trainer PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
 target_compile_options(Hitman2Trainer PRIVATE /W4 /permissive- /utf-8)
-target_link_libraries(Hitman2Trainer PRIVATE imgui minhook d3d11 dxgi winmm gdi32 shell32)
+target_link_libraries(Hitman2Trainer PRIVATE imgui minhook d3d11 dxgi winmm gdi32 shell32 dinput8 dxguid)

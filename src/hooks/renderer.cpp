@@ -6,6 +6,7 @@
 #include "features/speedhack.hpp"
 #include "game/game.hpp"
 #include "hooks/hook.hpp"
+#include "hooks/input.hpp"
 #include "ui/menu.hpp"
 #include "ui/theme.hpp"
 #include "ui/watermark.hpp"
@@ -261,7 +262,8 @@ bool Install()
            hook::Create("SetCursorPos", reinterpret_cast<void*>(&SetCursorPos), &HookedSetCursorPos,
                         g_originalSetCursorPos) &&
            hook::Create("ClipCursor", reinterpret_cast<void*>(&ClipCursor), &HookedClipCursor,
-                        g_originalClipCursor);
+                        g_originalClipCursor) &&
+           input::Install([] { return g_menuOpen.load(); });
 }
 
 bool UnloadRequested()
