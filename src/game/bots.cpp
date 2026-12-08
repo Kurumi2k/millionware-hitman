@@ -83,15 +83,15 @@ void UpdatePlayerVisibility()
     }
 }
 
-// What actors see, hear and remember.
+// What actors see, hear and remember. Never skipped: hits on actors are processed here too,
+// so without it nobody can be hurt. It is only a per-frame spot on the game's update thread.
 void HookedKnowledge(void* manager, const void* time)
 {
     UpdatePlayerVisibility();
-    if (!Passive() && !g_settings.misc.superStealth.IsOn())
-        g_originalKnowledge(manager, time);
+    g_originalKnowledge(manager, time);
 }
 
-// What actors decide to do about it, including their routines.
+// What actors decide to do, including their routines.
 void HookedBehaviour(void* manager, const void* time)
 {
     if (!Passive())

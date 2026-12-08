@@ -35,8 +35,8 @@ next to the DLL.
 | Infinite ammo (all firearms you hold) | working |
 | Auto pistol (any single shot firearm) | working |
 | No spread, no recoil (all firearms you hold) | working |
-| Freeze bots, no bot action | working |
-| Super stealth | written, needs in-game testing |
+| Freeze bots, no bot action | fix for unkillable bots needs in-game testing |
+| Super stealth | hides the player; NPCs still notice impacts and noises |
 | Airwalk | not implemented |
 
 ## Layout
