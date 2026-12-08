@@ -14,6 +14,7 @@ struct Settings {
         bool healthBar = false;
         bool flags = false;
         bool targetsOnly = false;
+        bool showDowned = false;
         bool chamsVisible = false;
         bool chamsHidden = false;
         float boxColor[4] = {1.0f, 1.0f, 1.0f, 1.0f};
@@ -44,6 +45,7 @@ struct Settings {
         visit("visuals.health_bar", visuals.healthBar);
         visit("visuals.flags", visuals.flags);
         visit("visuals.targets_only", visuals.targetsOnly);
+        visit("visuals.show_downed", visuals.showDowned);
         visit("visuals.chams_visible", visuals.chamsVisible);
         visit("visuals.chams_hidden", visuals.chamsHidden);
         visit("visuals.box_color", visuals.boxColor);

@@ -51,6 +51,7 @@ void VisualsTab()
     ImGui::Checkbox("Health bar ESP", &visuals.healthBar);
     ImGui::Checkbox("Flags", &visuals.flags);
     Toggle("Targets only", visuals.targetsOnly, Feature::Targets);
+    ImGui::Checkbox("Show downed NPCs", &visuals.showDowned);
     ImGui::Checkbox("Preview with fake actors", &visuals.preview);
     ColorSetting("Box colour", visuals.boxColor);
     ColorSetting("Target colour", visuals.targetColor);
@@ -88,7 +89,7 @@ void TeleportSection()
     ImGui::EndDisabled();
     ImGui::EndDisabled();
     if (failed)
-        ImGui::TextDisabled("Player not found yet, try again in a few seconds.");
+        ImGui::TextDisabled("Teleport failed. Player may not be found yet.");
 }
 
 void MiscTab()

@@ -15,6 +15,17 @@ std::uintptr_t ModuleBase()
     return base;
 }
 
+// Mirrors the engine's ZEntityImpl::GetID. The word at +8 is either the entity type pointer
+// itself, or, when its low bit is set, twice the signed distance to it plus one.
+std::uintptr_t Of(std::uintptr_t component)
+{
+    const std::uintptr_t field = component + 8;
+    std::int64_t value = 0;
+    if (!memory::Read(field, value))
+        return 0;
+    return (value & 1) ? field + static_cast<std::uintptr_t>(value >> 1) : field;
+}
+
 std::uintptr_t QueryInterface(std::uintptr_t entity, std::uintptr_t typeIdRva)
 {
     const std::uintptr_t typeId = ModuleBase() + typeIdRva;

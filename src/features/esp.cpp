@@ -107,6 +107,8 @@ void Draw()
     for (const game::Actor& actor : game::ReadActors()) {
         if (targetsOnly && !actor.isTarget)
             continue;
+        if (!visuals.showDowned && (actor.flags & game::kDown))
+            continue;
 
         ImVec2 head, feet;
         if (project(actor.head, head) && project(actor.feet, feet))

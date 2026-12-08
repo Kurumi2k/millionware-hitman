@@ -105,6 +105,8 @@ bool ReadActor(const ActorRef& ref, Actor& actor)
     actor.address = ref.actor;
     actor.head = {actor.feet.x, actor.feet.y, actor.feet.z + kActorHeight};
     actor.name = ReadString(ref.actor + field::kName);
+    // The game's own data has '?' where accented letters were lost. Most were an accented e.
+    std::replace(actor.name.begin(), actor.name.end(), '?', 'e');
     actor.isTarget = (ReadOr<std::uint8_t>(ref.actor + field::kRoleFlags) & field::kContractTarget) != 0;
 
     float hitPoints = 0;

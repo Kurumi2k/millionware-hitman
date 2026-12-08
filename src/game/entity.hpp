@@ -14,9 +14,6 @@ std::uintptr_t QueryInterface(std::uintptr_t entity, std::uintptr_t typeIdRva);
 std::uintptr_t Spatial(std::uintptr_t entity);
 
 // The entity a component belongs to, for components deriving from ZEntityImpl.
-constexpr std::uintptr_t Of(std::uintptr_t component)
-{
-    return component + 8;
-}
+std::uintptr_t Of(std::uintptr_t component);
 
 } // namespace entity
