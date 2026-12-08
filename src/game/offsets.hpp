@@ -38,8 +38,13 @@ constexpr std::size_t kSize = 0x13A0;
 namespace weapon { // ZHM5ItemWeapon
 constexpr std::uintptr_t kSetMagazineRva = 0x153820; // void(firearm, int bullets)
 constexpr std::uintptr_t kGetMagazineRva = 0x128E30; // int(firearm)
+constexpr std::uintptr_t kStartFiringRva = 0x158750; // bool(firearm, float, int shots)
 constexpr std::size_t kFirearmInterface = 0x418;     // the "firearm" those functions take
 constexpr std::size_t kOwner = 0x2C8;                // entity of the character holding it
+constexpr std::size_t kFireMode = 0x7C8;             // int
+constexpr int kSingleShot = 0;
+constexpr int kFullAuto = 1;
+constexpr std::size_t kShotsToFire = 0x7E8;          // int, for the current trigger pull
 } // namespace weapon
 
 namespace spatial {

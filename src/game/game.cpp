@@ -147,6 +147,7 @@ bool IsSupported(Feature feature)
 {
     switch (feature) {
     case Feature::InfiniteAmmo:
+    case Feature::AutoPistol:
     case Feature::Actors:
     case Feature::Targets:
     case Feature::Health:

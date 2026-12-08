@@ -12,10 +12,14 @@ namespace {
 // Both take the firearm interface of a ZHM5ItemWeapon, not the weapon itself.
 using GetMagazineFn = int(std::uintptr_t firearm);
 using SetMagazineFn = void(std::uintptr_t firearm, int bullets);
+using StartFiringFn = bool(std::uintptr_t firearm, float charge, int shots);
+
+constexpr int kUntilReleased = 1 << 30; // releasing the trigger overwrites the shot count
 
 PlayerEntity g_playerEntity = nullptr;
 GetMagazineFn* g_getMagazine = nullptr;
 SetMagazineFn* g_originalSetMagazine = nullptr;
+StartFiringFn* g_originalStartFiring = nullptr;
 
 bool IsHeldByPlayer(std::uintptr_t firearm)
 {
@@ -35,6 +39,29 @@ void HookedSetMagazine(std::uintptr_t firearm, int bullets)
     g_originalSetMagazine(firearm, bullets);
 }
 
+// Runs on trigger pull. The game decides here how many shots to fire while it is held:
+// one for single shot weapons, the magazine count for automatic ones.
+bool HookedStartFiring(std::uintptr_t firearm, float charge, int shots)
+{
+    const bool started = g_originalStartFiring(firearm, charge, shots);
+
+    const bool infinite = g_settings.weapon.infiniteAmmo;
+    const bool autoPistol = g_settings.weapon.autoPistol;
+    if (!started || !(infinite || autoPistol) || !IsHeldByPlayer(firearm))
+        return started;
+
+    const std::uintptr_t weapon = firearm - offsets::weapon::kFirearmInterface;
+    const int mode = memory::ReadOr<int>(weapon + offsets::weapon::kFireMode);
+    const bool makeAutomatic = autoPistol && mode == offsets::weapon::kSingleShot;
+    const bool keepAutomatic = infinite && mode == offsets::weapon::kFullAuto;
+
+    int& shotsToFire = *reinterpret_cast<int*>(weapon + offsets::weapon::kShotsToFire);
+    if ((makeAutomatic || keepAutomatic) && shotsToFire > 0)
+        shotsToFire = infinite ? kUntilReleased : g_getMagazine(firearm);
+
+    return started;
+}
+
 } // namespace
 
 bool Install(PlayerEntity playerEntity)
@@ -45,7 +72,9 @@ bool Install(PlayerEntity playerEntity)
 
     return hook::Create("SetBulletsInMagazine",
                         reinterpret_cast<void*>(base + offsets::weapon::kSetMagazineRva), &HookedSetMagazine,
-                        g_originalSetMagazine);
+                        g_originalSetMagazine) &&
+           hook::Create("StartFiring", reinterpret_cast<void*>(base + offsets::weapon::kStartFiringRva),
+                        &HookedStartFiring, g_originalStartFiring);
 }
 
 } // namespace weapons

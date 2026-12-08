@@ -30,8 +30,9 @@ Locally (Visual Studio with the C++ workload):
 | Flags (target, enforcer, down) | working; armed not detected yet |
 | Teleport to target | working |
 | Chams | not implemented |
-| Infinite ammo (all firearms you hold) | written, needs in-game testing |
-| Auto pistol, no spread, no recoil | not implemented |
+| Infinite ammo (all firearms you hold) | working; automatic fire fix needs testing |
+| Auto pistol (any single shot firearm) | written, needs in-game testing |
+| No spread, no recoil | not implemented |
 | Airwalk, super stealth, freeze bots, no bot action | not implemented |
 
 ## Layout
