@@ -11,6 +11,7 @@
 
 #include <cmath>
 #include <cstring>
+#include <iterator>
 #include <mutex>
 
 namespace chams {
@@ -165,6 +166,33 @@ ID3D11DepthStencilState* VisibleOnly(ID3D11Device* device, ID3D11DepthStencilSta
     return state;
 }
 
+// Logs each different view painted into, once. More than one would explain a second copy of a
+// character, from a reflection or another camera.
+void ReportView(ID3D11DepthStencilView* depth, const D3D11_VIEWPORT& viewport)
+{
+    struct View {
+        ID3D11Resource* depth;
+        float x, y, width, height;
+    };
+    static View seen[12] = {};
+    static int count = 0;
+
+    ID3D11Resource* resource = nullptr;
+    depth->GetResource(&resource);
+    resource->Release(); // only the address is compared
+    const View view{resource, viewport.TopLeftX, viewport.TopLeftY, viewport.Width, viewport.Height};
+    for (int i = 0; i < count; ++i) {
+        if (seen[i].depth == view.depth && seen[i].x == view.x && seen[i].y == view.y &&
+            seen[i].width == view.width && seen[i].height == view.height)
+            return;
+    }
+    if (count == static_cast<int>(std::size(seen)))
+        return;
+    seen[count++] = view;
+    logger::Write("chams: view %d depth %p at %.0f,%.0f size %.0fx%.0f", count, static_cast<void*>(view.depth), view.x,
+                  view.y, view.width, view.height);
+}
+
 } // namespace
 
 void Paint(ID3D11DeviceContext* context, void (*draw)(void*), void* arguments)
@@ -219,6 +247,7 @@ void Paint(ID3D11DeviceContext* context, void (*draw)(void*), void* arguments)
         UINT viewports = 1;
         context->RSGetViewports(&viewports, &viewport);
         if (viewports) {
+            ReportView(depth, viewport);
             g_usedWidth = viewport.Width / width;
             g_usedHeight = viewport.Height / height;
         }
