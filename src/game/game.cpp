@@ -206,7 +206,8 @@ void Update()
             (ReadOr<std::uint8_t>(ref.actor + offsets::actor::kRoleFlags) & offsets::actor::kContractTarget) != 0;
         characters.push_back({position, target ? meshes::kTarget : meshes::kOther});
     }
-    meshes::SetCharacters(std::move(characters));}
+    meshes::SetCharacters(std::move(characters));
+}
 
 void Shutdown()
 {

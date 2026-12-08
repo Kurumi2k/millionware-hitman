@@ -79,7 +79,8 @@ bool IsReflection(std::uintptr_t cameraMatrix)
     return negative != (balance < 0);
 }
 
-// The nearest character standing where the mesh is.Owner FindOwner()
+// The nearest character standing where the mesh is.
+Owner FindOwner()
 {
     game::Vec3 at;
     if (!MeshPosition(at))
