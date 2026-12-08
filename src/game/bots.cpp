@@ -18,20 +18,23 @@ namespace {
 using ActorStepFn = void(void* manager, const void* time);
 using AnimateFn = void(std::uintptr_t morphemeEntity, const void* time);
 using SetPerceptibleFn = void(std::uintptr_t record, bool perceptible);
+using AddSoundFn = bool(void* sensor, void* event, bool assignId);
 
 PlayerEntity g_playerEntity = nullptr;
 
 ActorStepFn* g_originalKnowledge = nullptr;
 ActorStepFn* g_originalBehaviour = nullptr;
 AnimateFn* g_originalAnimate = nullptr;
+AddSoundFn* g_originalAddSound = nullptr;
 
 // Stands in for the frame's time event: no time has passed.
 alignas(16) const unsigned char kNoTime[0x40] = {};
 
-// Animation entities of the standing actors, sorted. Written on the render thread and read
-// by the game's update.
+// Animation entities of the standing actors and entities of the dead ones, both sorted.
+// Written on the render thread and read by the game's update.
 std::shared_mutex g_mutex;
 std::vector<std::uintptr_t> g_animations;
+std::vector<std::uintptr_t> g_bodies;
 
 bool Frozen()
 {
@@ -44,18 +47,18 @@ bool Passive()
     return Frozen() || g_settings.misc.noBotAction.IsOn();
 }
 
-// Takes the player out of what the AI can perceive, or puts them back. Runs on the game's
-// update thread, because the setter notifies the AI immediately.
-void UpdatePlayerVisibility()
+// Takes the player and dead bodies out of what the AI can perceive, or puts them back. Runs
+// on the game's update thread, because the setter notifies the AI immediately.
+void UpdatePerception()
 {
     namespace field = offsets::perception;
-    static bool hidden = false;
+    static std::vector<std::uintptr_t> hidden; // records this has switched off
     static bool reported = false;
 
     const bool hide = g_settings.misc.superStealth.IsOn();
     if (!hide)
         reported = false;
-    if (!hide && !hidden)
+    if (!hide && hidden.empty())
         return;
 
     const std::uintptr_t player = g_playerEntity();
@@ -66,19 +69,39 @@ void UpdatePlayerVisibility()
         return;
 
     const auto setPerceptible = reinterpret_cast<SetPerceptibleFn*>(base + field::kSetPerceptibleRva);
-    int records = 0;
+    int playerRecords = 0;
+    int bodyRecords = 0;
+    std::shared_lock lock(g_mutex);
+    // Only records still in the registry are touched, so none can be stale.
     for (std::uint32_t i = 0; i < count; ++i) {
         const auto record = memory::ReadOr<std::uintptr_t>(registry + i * sizeof(std::uintptr_t));
         const auto ref = record ? memory::ReadOr<std::uintptr_t>(record + field::kEntityRef) : 0;
-        if (!ref || memory::ReadOr<std::uintptr_t>(ref) != player)
+        const auto owner = ref ? memory::ReadOr<std::uintptr_t>(ref) : 0;
+        if (!owner)
             continue;
-        setPerceptible(record, !hide); // does nothing if already in that state
-        ++records;
-    }
-    hidden = hide;
 
-    if (hide && !reported) {
-        logger::Write("super stealth: %d player records among %u", records, count);
+        const auto known = std::find(hidden.begin(), hidden.end(), record);
+        if (!hide) {
+            if (known != hidden.end())
+                setPerceptible(record, true);
+            continue;
+        }
+
+        const bool isPlayer = owner == player;
+        if (!isPlayer && !std::binary_search(g_bodies.begin(), g_bodies.end(), owner))
+            continue;
+        ++(isPlayer ? playerRecords : bodyRecords);
+        if (memory::ReadOr<std::uint8_t>(record + field::kPerceptible)) {
+            setPerceptible(record, false);
+            if (known == hidden.end())
+                hidden.push_back(record);
+        }
+    }
+
+    if (!hide) {
+        hidden.clear();
+    } else if (!reported) {
+        logger::Write("super stealth: %d player and %d body records among %u", playerRecords, bodyRecords, count);
         reported = true;
     }
 }
@@ -87,7 +110,7 @@ void UpdatePlayerVisibility()
 // so without it nobody can be hurt. It is only a per-frame spot on the game's update thread.
 void HookedKnowledge(void* manager, const void* time)
 {
-    UpdatePlayerVisibility();
+    UpdatePerception();
     g_originalKnowledge(manager, time);
 }
 
@@ -108,6 +131,14 @@ void HookedAnimate(std::uintptr_t morphemeEntity, const void* time)
     g_originalAnimate(morphemeEntity, time);
 }
 
+// Gunshots, impacts and other noises. Reports "not added", as when the queue is full.
+bool HookedAddSound(void* sensor, void* event, bool assignId)
+{
+    if (g_settings.misc.superStealth.IsOn())
+        return false;
+    return g_originalAddSound(sensor, event, assignId);
+}
+
 } // namespace
 
 bool Install(PlayerEntity playerEntity)
@@ -119,11 +150,15 @@ bool Install(PlayerEntity playerEntity)
            hook::Create("ActorBehaviour", reinterpret_cast<void*>(base + offsets::bots::kBehaviourUpdateRva),
                         &HookedBehaviour, g_originalBehaviour) &&
            hook::Create("Animate", reinterpret_cast<void*>(base + offsets::bots::kAnimateRva), &HookedAnimate,
-                        g_originalAnimate);
+                        g_originalAnimate) &&
+           hook::Create("AddSound", reinterpret_cast<void*>(base + offsets::perception::kAddSoundRva),
+                        &HookedAddSound, g_originalAddSound);
 }
 
-void Update(const std::vector<std::uintptr_t>& actors)
+void Update(const std::vector<std::uintptr_t>& actors, std::vector<std::uintptr_t> bodies)
 {
+    std::sort(bodies.begin(), bodies.end());
+
     const std::uintptr_t expected = entity::ModuleBase() + offsets::bots::kMorphemeInterfaceVtableRva;
 
     std::vector<std::uintptr_t> animations;
@@ -147,6 +182,7 @@ void Update(const std::vector<std::uintptr_t>& actors)
 
     std::unique_lock lock(g_mutex);
     g_animations.swap(animations);
+    g_bodies.swap(bodies);
 }
 
 } // namespace bots

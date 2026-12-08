@@ -174,13 +174,16 @@ void Update()
 
     if (!IsKnownBuild())
         return;
-    // Downed actors are left out so they can still finish falling.
+    // Dead actors are kept apart: they must still finish falling when bots are frozen.
     std::vector<std::uintptr_t> standing;
+    std::vector<std::uintptr_t> bodies;
     for (const ActorRef& ref : ActiveActors()) {
         if (ReadOr<float>(ref.actor + offsets::actor::kHitPoints) > 0.0f)
             standing.push_back(ref.actor);
+        else
+            bodies.push_back(ref.entity);
     }
-    bots::Update(standing);
+    bots::Update(standing, std::move(bodies));
 }
 
 void Shutdown()

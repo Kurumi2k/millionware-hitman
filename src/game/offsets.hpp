@@ -42,6 +42,8 @@ constexpr std::size_t kEntityRef = 0x8;    // record: pointer to a pointer to th
 constexpr std::size_t kPerceptible = 0x1F4; // record: bool
 // void(record, bool perceptible)
 constexpr std::uintptr_t kSetPerceptibleRva = 0x1E2910;
+// bool(soundSensor, soundEvent, bool assignId): every noise the AI can hear is added here
+constexpr std::uintptr_t kAddSoundRva = 0x515230;
 } // namespace perception
 
 namespace actor {
