@@ -115,6 +115,8 @@ constexpr std::uintptr_t kImpactRva = 0x39B850;
 constexpr std::uintptr_t kMaterialCostRva = 0x34A580;
 constexpr std::uintptr_t kMaterialPierceableRva = 0x34F0B0;
 constexpr std::size_t kShooter = 0x28; // entity of the character who fired
+constexpr std::size_t kStart = 0xFC;   // float[3]: where the bullet was fired from
+constexpr std::size_t kHasHit = 0x2E;  // hit: bool, something was struck
 } // namespace bullet
 
 namespace spatial {

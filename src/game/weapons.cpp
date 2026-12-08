@@ -7,7 +7,13 @@
 #include "game/offsets.hpp"
 #include "hooks/hook.hpp"
 
+#include <Windows.h>
+
+#include <algorithm>
+#include <array>
 #include <cmath>
+#include <mutex>
+#include <unordered_map>
 
 namespace weapons {
 namespace {
@@ -135,12 +141,57 @@ void HookedPlayerRecoil(std::uintptr_t hitman, void* item)
         g_originalPlayerRecoil(hitman, item);
 }
 
+// A bullet that passes through everything can stay stuck against a surface and never finish,
+// and the player cannot fire once no bullets are free. Past this many hits it is ended.
+constexpr int kMaxHits = 48;
+
+// Counts a bullet's hits and returns true once it has had too many.
+bool HasHitTooMuch(std::uintptr_t projectile)
+{
+    struct Flight {
+        std::array<float, 3> start{};
+        ULONGLONG lastHit = 0;
+        int hits = 0;
+    };
+    static std::mutex mutex;
+    static std::unordered_map<std::uintptr_t, Flight> flights;
+
+    const auto start = memory::ReadOr<std::array<float, 3>>(projectile + offsets::bullet::kStart);
+    const ULONGLONG now = GetTickCount64();
+
+    std::scoped_lock lock(mutex);
+    Flight& flight = flights[projectile];
+    // The game reuses bullet objects: a new start or a pause means a new shot.
+    if (flight.start != start || now - flight.lastHit > 500)
+        flight = {start, now, 0};
+    flight.lastHit = now;
+    return ++flight.hits > kMaxHits;
+}
+
+// Moves the recorded start so far away that the bullet counts as out of range.
+void EndBullet(std::uintptr_t projectile)
+{
+    auto* start = reinterpret_cast<float*>(projectile + offsets::bullet::kStart);
+    std::fill_n(start, 3, 1.0e9f);
+
+    static int reports = 0;
+    if (reports < 5) {
+        ++reports;
+        logger::Write("piercing: ended a bullet after %d hits", kMaxHits);
+    }
+}
+
 void HookedImpact(std::uintptr_t projectile, float time, void* hit, void* position)
 {
     if (g_settings.weapon.piercing) {
         const std::uintptr_t player = g_playerEntity();
         const auto shooter = memory::ReadOr<std::uintptr_t>(projectile + offsets::bullet::kShooter);
         t_piercing = player && shooter == player;
+        if (t_piercing && memory::ReadOr<bool>(reinterpret_cast<std::uintptr_t>(hit) + offsets::bullet::kHasHit) &&
+            HasHitTooMuch(projectile)) {
+            EndBullet(projectile);
+            t_piercing = false;
+        }
 
         // Report the first few, to help if bullets still stop.
         static int reports = 0;
