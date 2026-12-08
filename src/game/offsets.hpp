@@ -35,6 +35,13 @@ constexpr std::uint8_t kSpare = 1 << 0;        // set on the unused "John/Jane D
 constexpr std::size_t kSize = 0x13A0;
 } // namespace actor
 
+namespace weapon { // ZHM5ItemWeapon
+constexpr std::uintptr_t kSetMagazineRva = 0x153820; // void(firearm, int bullets)
+constexpr std::uintptr_t kGetMagazineRva = 0x128E30; // int(firearm)
+constexpr std::size_t kFirearmInterface = 0x418;     // the "firearm" those functions take
+constexpr std::size_t kOwner = 0x2C8;                // entity of the character holding it
+} // namespace weapon
+
 namespace spatial {
 constexpr std::size_t kWorldMatrix = 0x20; // float[12]: x axis, y axis, z axis, position
 }

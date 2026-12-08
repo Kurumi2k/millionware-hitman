@@ -46,6 +46,10 @@ struct Actor {
     bool isTarget = false;
 };
 
+// Creates the game hooks; call hook::EnableAll() afterwards. Succeeds without doing anything
+// on an unknown game build.
+bool Install();
+
 // Call once per rendered frame.
 void Update();
 

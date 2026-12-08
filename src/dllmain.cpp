@@ -27,7 +27,7 @@ DWORD WINAPI MainThread(LPVOID parameter)
     config::SetDirectory(directory);
 
     if (hook::Initialize()) {
-        if (renderer::Install() && speedhack::Install() && hook::EnableAll()) {
+        if (renderer::Install() && speedhack::Install() && game::Install() && hook::EnableAll()) {
             logger::Write("loaded");
             while (!renderer::UnloadRequested())
                 Sleep(50);

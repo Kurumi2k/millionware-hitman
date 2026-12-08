@@ -8,6 +8,7 @@
 #include "game/instance_finder.hpp"
 #include "game/offsets.hpp"
 #include "game/rtti.hpp"
+#include "game/weapons.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -129,11 +130,23 @@ void SetTransform(std::uintptr_t spatial, const float (&matrix)[12])
     set(spatial, matrix, true);
 }
 
+std::uintptr_t PlayerEntity()
+{
+    const std::uintptr_t player = g_player.Get();
+    return player ? entity::Of(player) : 0;
+}
+
 } // namespace
+
+bool Install()
+{
+    return !IsKnownBuild() || weapons::Install(&PlayerEntity);
+}
 
 bool IsSupported(Feature feature)
 {
     switch (feature) {
+    case Feature::InfiniteAmmo:
     case Feature::Actors:
     case Feature::Targets:
     case Feature::Health:
@@ -207,7 +220,7 @@ bool TeleportTo(const Actor& actor)
     if (target == actors.end() || !ReadPosition(target->entity, destination))
         return false;
 
-    const std::uintptr_t spatial = entity::Spatial(entity::Of(player));
+    const std::uintptr_t spatial = entity::Spatial(PlayerEntity());
     float matrix[12];
     if (!spatial || !Read(spatial + offsets::spatial::kWorldMatrix, matrix))
         return false;
