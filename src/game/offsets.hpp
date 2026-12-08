@@ -33,6 +33,17 @@ constexpr std::size_t kMorphemeInterface = 0x88; // IMorphemeEntity within ZMorp
 constexpr std::uintptr_t kMorphemeInterfaceVtableRva = 0x18B8DC8;
 } // namespace bots
 
+// Everything the AI can perceive has a record in one registry.
+namespace perception {
+constexpr std::uintptr_t kRegistryPointerRva = 0x23CD4D0; // pointer to { record*[800], count }
+constexpr std::size_t kCount = 0x1900;                    // uint32
+constexpr std::size_t kCapacity = 800;
+constexpr std::size_t kEntityRef = 0x8;    // record: pointer to a pointer to the entity
+constexpr std::size_t kPerceptible = 0x1F4; // record: bool
+// void(record, bool perceptible)
+constexpr std::uintptr_t kSetPerceptibleRva = 0x1E2910;
+} // namespace perception
+
 namespace actor {
 constexpr std::size_t kAnimation = 0x88;       // IMorphemeEntity*
 constexpr std::size_t kName = 0x478;           // ZString

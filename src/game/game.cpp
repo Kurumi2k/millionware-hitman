@@ -141,7 +141,7 @@ std::uintptr_t PlayerEntity()
 
 bool Install()
 {
-    return !IsKnownBuild() || (weapons::Install(&PlayerEntity) && bots::Install());
+    return !IsKnownBuild() || (weapons::Install(&PlayerEntity) && bots::Install(&PlayerEntity));
 }
 
 bool IsSupported(Feature feature)

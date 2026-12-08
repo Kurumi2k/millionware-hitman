@@ -17,6 +17,9 @@ namespace {
 // The actor manager's per-frame steps, and the update of one animated entity.
 using ActorStepFn = void(void* manager, const void* time);
 using AnimateFn = void(std::uintptr_t morphemeEntity, const void* time);
+using SetPerceptibleFn = void(std::uintptr_t record, bool perceptible);
+
+PlayerEntity g_playerEntity = nullptr;
 
 ActorStepFn* g_originalKnowledge = nullptr;
 ActorStepFn* g_originalBehaviour = nullptr;
@@ -41,9 +44,49 @@ bool Passive()
     return Frozen() || g_settings.misc.noBotAction.IsOn();
 }
 
-// What actors see, hear and remember. Without it they carry on their routines, oblivious.
+// Takes the player out of what the AI can perceive, or puts them back. Runs on the game's
+// update thread, because the setter notifies the AI immediately.
+void UpdatePlayerVisibility()
+{
+    namespace field = offsets::perception;
+    static bool hidden = false;
+    static bool reported = false;
+
+    const bool hide = g_settings.misc.superStealth.IsOn();
+    if (!hide)
+        reported = false;
+    if (!hide && !hidden)
+        return;
+
+    const std::uintptr_t player = g_playerEntity();
+    const std::uintptr_t base = entity::ModuleBase();
+    const auto registry = memory::ReadOr<std::uintptr_t>(base + field::kRegistryPointerRva);
+    const auto count = registry ? memory::ReadOr<std::uint32_t>(registry + field::kCount) : 0;
+    if (!player || count > field::kCapacity)
+        return;
+
+    const auto setPerceptible = reinterpret_cast<SetPerceptibleFn*>(base + field::kSetPerceptibleRva);
+    int records = 0;
+    for (std::uint32_t i = 0; i < count; ++i) {
+        const auto record = memory::ReadOr<std::uintptr_t>(registry + i * sizeof(std::uintptr_t));
+        const auto ref = record ? memory::ReadOr<std::uintptr_t>(record + field::kEntityRef) : 0;
+        if (!ref || memory::ReadOr<std::uintptr_t>(ref) != player)
+            continue;
+        setPerceptible(record, !hide); // does nothing if already in that state
+        ++records;
+    }
+    hidden = hide;
+
+    if (hide && !reported) {
+        logger::Write("super stealth: %d player records among %u", records, count);
+        reported = true;
+    }
+}
+
+// What actors see, hear and remember.
 void HookedKnowledge(void* manager, const void* time)
 {
+    UpdatePlayerVisibility();
     if (!Passive() && !g_settings.misc.superStealth.IsOn())
         g_originalKnowledge(manager, time);
 }
@@ -67,8 +110,9 @@ void HookedAnimate(std::uintptr_t morphemeEntity, const void* time)
 
 } // namespace
 
-bool Install()
+bool Install(PlayerEntity playerEntity)
 {
+    g_playerEntity = playerEntity;
     const std::uintptr_t base = entity::ModuleBase();
     return hook::Create("ActorKnowledge", reinterpret_cast<void*>(base + offsets::bots::kKnowledgeUpdateRva),
                         &HookedKnowledge, g_originalKnowledge) &&
