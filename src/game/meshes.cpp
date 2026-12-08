@@ -23,8 +23,11 @@ std::atomic<unsigned> g_skinned{0};
 
 bool IsSkinned(std::uintptr_t entry)
 {
-    const auto mesh = memory::ReadOr<std::uintptr_t>(entry + offsets::mesh::kEntryMesh);
-    return mesh && memory::ReadOr<std::uintptr_t>(mesh) == entity::ModuleBase() + offsets::mesh::kSkinnedVtableRva;
+    namespace field = offsets::mesh;
+    const auto mesh = memory::ReadOr<std::uintptr_t>(entry + field::kEntryMesh);
+    return mesh && memory::ReadOr<std::uintptr_t>(mesh) == entity::ModuleBase() + field::kSkinnedVtableRva &&
+           memory::ReadOr<std::uint8_t>(entry + field::kEntryStreamCount) >= 2 &&
+           memory::ReadOr<std::uint8_t>(entry + field::kEntryStrides + 1) == field::kWeightStreamStride;
 }
 
 void Run(DrawMeshFn* original, void* context, std::uintptr_t entry, std::uintptr_t third, std::uintptr_t fourth)

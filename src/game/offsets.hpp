@@ -51,6 +51,11 @@ namespace mesh {
 constexpr std::uintptr_t kDrawRva = 0x11CDE10;
 constexpr std::uintptr_t kDrawInstancedRva = 0x11CDEB0;
 constexpr std::size_t kEntryMesh = 0x90;                // table entry: ZRenderPrimitiveMesh*
+constexpr std::size_t kEntryStreamCount = 0x18;         // table entry: byte
+constexpr std::size_t kEntryStrides = 0x19;             // table entry: one byte per vertex stream
+// Meshes that bend with a skeleton have bone weights as their second stream. Props that are
+// only attached to bones, such as chandeliers, use the same class without it.
+constexpr std::uint8_t kWeightStreamStride = 12;
 constexpr std::uintptr_t kSkinnedVtableRva = 0x1917C90; // ZRenderPrimitiveMeshBone
 } // namespace mesh
 
