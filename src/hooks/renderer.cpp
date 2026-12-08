@@ -1,11 +1,14 @@
 #include "hooks/renderer.hpp"
 
+#include "config/settings.hpp"
 #include "core/log.hpp"
 #include "features/esp.hpp"
 #include "features/speedhack.hpp"
 #include "game/game.hpp"
 #include "hooks/hook.hpp"
 #include "ui/menu.hpp"
+#include "ui/theme.hpp"
+#include "ui/watermark.hpp"
 
 #include <Windows.h>
 #include <d3d11.h>
@@ -15,6 +18,7 @@
 
 #include <atomic>
 #include <mutex>
+#include <type_traits>
 
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND, UINT, WPARAM, LPARAM);
 
@@ -121,8 +125,10 @@ bool Setup(IDXGISwapChain* swapChain)
     ImGui::CreateContext();
     ImGui::GetIO().IniFilename = nullptr;
     ImGui::StyleColorsDark();
+    theme::Apply();
     ImGui_ImplWin32_Init(g_window);
     ImGui_ImplDX11_Init(g_device, g_context);
+    watermark::Init(g_device);
 
     // Saved before swapping: the window thread can call WndProc as soon as it is installed.
     g_originalWndProc = reinterpret_cast<WNDPROC>(GetWindowLongPtrW(g_window, GWLP_WNDPROC));
@@ -130,6 +136,17 @@ bool Setup(IDXGISwapChain* swapChain)
 
     logger::Write("overlay ready");
     return true;
+}
+
+// Hotkeys only react while the game has focus and nothing is being typed in the menu.
+void UpdateHotkeys()
+{
+    const bool allowed = GetForegroundWindow() == g_window && !menu::IsCapturingKey() &&
+                         !(g_menuOpen && ImGui::GetIO().WantTextInput);
+    g_settings.ForEach([allowed](const char*, auto& value) {
+        if constexpr (std::is_same_v<std::remove_reference_t<decltype(value)>, Toggle>)
+            keybind::Update(value, allowed);
+    });
 }
 
 void DrawFrame()
@@ -149,10 +166,14 @@ void DrawFrame()
     }
 
     ImGui::NewFrame();
+    UpdateHotkeys();
     game::Update();
     esp::Draw();
     if (menuOpen)
         menu::Draw();
+    else
+        menu::Hide();
+    watermark::Draw();
     ImGui::Render();
 
     ID3D11RenderTargetView* previousTarget = nullptr;
@@ -261,6 +282,7 @@ void Release()
     ImGui_ImplDX11_Shutdown();
     ImGui_ImplWin32_Shutdown();
     ImGui::DestroyContext();
+    watermark::Shutdown();
     ReleaseTarget();
     g_context->Release();
     g_device->Release();

@@ -23,7 +23,12 @@ struct Writer {
     std::ofstream& out;
 
     void operator()(const char* key, bool value) const { out << key << '=' << (value ? 1 : 0) << '\n'; }
+    void operator()(const char* key, int value) const { out << key << '=' << value << '\n'; }
     void operator()(const char* key, float value) const { out << key << '=' << value << '\n'; }
+    void operator()(const char* key, const Toggle& toggle) const
+    {
+        out << key << '=' << (toggle.enabled ? 1 : 0) << ' ' << toggle.key << ' ' << toggle.mode << '\n';
+    }
     void operator()(const char* key, const float (&color)[4]) const
     {
         out << key << '=' << color[0] << ' ' << color[1] << ' ' << color[2] << ' ' << color[3] << '\n';
@@ -51,17 +56,35 @@ struct Reader {
     }
 
     void operator()(const char* key, bool& value) const { Parse(key, &value, 1); }
+    void operator()(const char* key, int& value) const { Parse(key, &value, 1); }
     void operator()(const char* key, float& value) const { Parse(key, &value, 1); }
     void operator()(const char* key, float (&color)[4]) const { Parse(key, color, 4); }
+
+    // "enabled key mode"; older files hold only the first number.
+    void operator()(const char* key, Toggle& toggle) const
+    {
+        int fields[3] = {toggle.enabled ? 1 : 0, toggle.key, toggle.mode};
+        Parse(key, fields, 3);
+        toggle.enabled = fields[0] != 0;
+        toggle.key = fields[1] > 0 && fields[1] < 255 ? fields[1] : 0;
+        toggle.mode = std::clamp(fields[2], 0, 2);
+        toggle.keyActive = false;
+    }
 };
 
 } // namespace
 
-void SetDirectory(const fs::path& directory)
+bool SetDirectory(const fs::path& directory)
 {
-    g_directory = directory / L"configs";
+    g_directory = directory;
     std::error_code error;
     fs::create_directories(g_directory, error);
+    return !error;
+}
+
+const fs::path& Directory()
+{
+    return g_directory;
 }
 
 bool IsValidName(const std::string& name)

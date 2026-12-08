@@ -105,7 +105,7 @@ bool Install()
 void Update()
 {
     const double wanted =
-        g_settings.misc.speedhack ? std::clamp(static_cast<double>(g_settings.misc.speed), 0.1, 10.0) : 1.0;
+        g_settings.misc.speedhack.IsOn() ? std::clamp(static_cast<double>(g_settings.misc.speed), 0.1, 10.0) : 1.0;
 
     std::unique_lock lock(g_mutex);
     if (wanted == g_speed)

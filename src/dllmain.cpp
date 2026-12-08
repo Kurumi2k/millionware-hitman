@@ -11,7 +11,9 @@
 
 namespace {
 
-// Logs and configs live next to the DLL.
+constexpr wchar_t kConfigDirectory[] = L"C:\\millionware-hw";
+
+// The log lives next to the DLL.
 std::filesystem::path ModuleDirectory(HMODULE module)
 {
     wchar_t path[MAX_PATH]{};
@@ -22,9 +24,9 @@ std::filesystem::path ModuleDirectory(HMODULE module)
 DWORD WINAPI MainThread(LPVOID parameter)
 {
     const auto module = static_cast<HMODULE>(parameter);
-    const std::filesystem::path directory = ModuleDirectory(module);
-    logger::Open(directory);
-    config::SetDirectory(directory);
+    logger::Open(ModuleDirectory(module));
+    if (!config::SetDirectory(kConfigDirectory))
+        logger::Write("could not create the config folder, configs will not save");
 
     if (hook::Initialize()) {
         if (renderer::Install() && speedhack::Install() && game::Install() && hook::EnableAll()) {

@@ -17,13 +17,15 @@ Locally (Visual Studio with the C++ workload):
 2. Inject `Hitman2Trainer.dll` into `HITMAN2.exe`.
 3. `Insert` shows or hides the menu, `End` unloads.
 
-`trainer.log` and `configs/` are created next to the DLL.
+Configs are stored in `C:\millionware-hw`, created on first injection. `trainer.log` is written
+next to the DLL.
 
 ## Status
 
 | Feature | State |
 | --- | --- |
-| Overlay, menu, configs | written |
+| Overlay, configs | working |
+| millionware menu with hotkeys | written, needs in-game testing |
 | Speedhack | working (scales the Windows clocks) |
 | Box ESP with names | working |
 | Health bar, targets-only ESP | working |
@@ -42,4 +44,4 @@ Locally (Visual Studio with the C++ workload):
     src/hooks     MinHook wrapper, DX11 overlay and input
     src/features  one file per feature, no raw game access
     src/game      everything that touches HITMAN 2 memory
-    src/ui        the menu (replaceable)
+    src/ui        theme, widgets, watermark and menu layout

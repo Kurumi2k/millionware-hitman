@@ -31,7 +31,7 @@ bool IsHeldByPlayer(std::uintptr_t firearm)
 // Every magazine change goes through here. For the player's weapons, refuse decreases.
 void HookedSetMagazine(std::uintptr_t firearm, int bullets)
 {
-    if (g_settings.weapon.infiniteAmmo && IsHeldByPlayer(firearm)) {
+    if (g_settings.weapon.infiniteAmmo.IsOn() && IsHeldByPlayer(firearm)) {
         const int current = g_getMagazine(firearm);
         if (bullets < current)
             bullets = current;
@@ -45,8 +45,8 @@ bool HookedStartFiring(std::uintptr_t firearm, float charge, int shots)
 {
     const bool started = g_originalStartFiring(firearm, charge, shots);
 
-    const bool infinite = g_settings.weapon.infiniteAmmo;
-    const bool autoPistol = g_settings.weapon.autoPistol;
+    const bool infinite = g_settings.weapon.infiniteAmmo.IsOn();
+    const bool autoPistol = g_settings.weapon.autoPistol.IsOn();
     if (!started || !(infinite || autoPistol) || !IsHeldByPlayer(firearm))
         return started;
 

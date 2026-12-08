@@ -7,8 +7,12 @@ struct Settings;
 
 namespace config {
 
-// Configs are stored as <directory>/configs/<name>.cfg
-void SetDirectory(const std::filesystem::path& directory);
+// Configs are stored as <directory>/<name>.cfg. Creates the folder if it does not exist,
+// returning false if that fails.
+bool SetDirectory(const std::filesystem::path& directory);
+
+// The folder holding the .cfg files.
+const std::filesystem::path& Directory();
 
 // Letters, digits, space, '-' and '_' only, so a name can never leave the config folder.
 bool IsValidName(const std::string& name);

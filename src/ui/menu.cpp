@@ -3,11 +3,15 @@
 #include "config/config.hpp"
 #include "config/settings.hpp"
 #include "game/game.hpp"
-#include "game/rtti.hpp"
+#include "ui/theme.hpp"
+#include "ui/widgets.hpp"
 
+#include <Windows.h>
 #include <imgui.h>
+#include <shellapi.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <string>
 #include <vector>
@@ -17,195 +21,322 @@ namespace {
 
 using game::Feature;
 
-void Toggle(const char* label, bool& value, Feature feature)
+// Each tab has a tall box on the left and two stacked boxes on the right.
+constexpr float kLeftX = 29.0f;
+constexpr float kRightX = 264.0f;
+constexpr float kLeftEdge = 235.0f; // right edge of rows
+constexpr float kRightEdge = 473.0f;
+constexpr float kControlWidth = 150.0f;
+
+void LeftGroup(const char* title)
 {
-    const bool supported = game::IsSupported(feature);
-    ImGui::BeginDisabled(!supported);
-    ImGui::Checkbox(label, &value);
-    ImGui::EndDisabled();
-    if (!supported) {
-        ImGui::SameLine();
-        ImGui::TextDisabled("(not implemented)");
+    widgets::Group(20, 70, 247, 387, title);
+}
+
+void RightTopGroup(const char* title)
+{
+    widgets::Group(255, 70, 485, 227, title);
+}
+
+void RightBottomGroup(const char* title)
+{
+    widgets::Group(255, 237, 485, 387, title);
+}
+
+// A feature row: checkbox, hotkey and optionally a colour. Greyed out if unsupported.
+void Row(const char* label, float x, float edge, float y, Toggle& toggle, bool supported,
+         float (*color)[4] = nullptr)
+{
+    widgets::Checkbox(label, x, y, toggle.enabled, supported);
+    if (color) {
+        ImGui::PushID(label);
+        widgets::Swatch("##color", edge - 16, y - 4, *color);
+        ImGui::PopID();
     }
+    if (supported)
+        widgets::Hotkey(toggle, color ? edge - 23 : edge, y);
+    else
+        widgets::Text(edge - (color ? 23 : 0) - ImGui::CalcTextSize("soon").x, y, theme::kDim, "soon");
 }
 
-void ColorSetting(const char* label, float (&color)[4])
+void LeftRow(int row, const char* label, Toggle& toggle, bool supported = true, float (*color)[4] = nullptr)
 {
-    ImGui::ColorEdit4(label, color, ImGuiColorEditFlags_NoInputs);
+    Row(label, kLeftX, kLeftEdge, 86 + theme::kRow * row, toggle, supported, color);
 }
 
-void WeaponTab()
+void RightRow(float y, const char* label, Toggle& toggle, bool supported, float (*color)[4] = nullptr)
+{
+    Row(label, kRightX, kRightEdge, y, toggle, supported, color);
+}
+
+void AssistanceTab()
 {
     Settings::Weapon& weapon = g_settings.weapon;
-    Toggle("Infinite ammo", weapon.infiniteAmmo, Feature::InfiniteAmmo);
-    Toggle("Auto pistol", weapon.autoPistol, Feature::AutoPistol);
-    Toggle("No spread", weapon.noSpread, Feature::NoSpread);
-    Toggle("No recoil", weapon.noRecoil, Feature::NoRecoil);
+    LeftGroup("Weapon");
+    RightTopGroup("Other");
+    RightBottomGroup("Info");
+
+    LeftRow(0, "Infinite ammo", weapon.infiniteAmmo, game::IsSupported(Feature::InfiniteAmmo));
+    LeftRow(1, "Auto pistol", weapon.autoPistol, game::IsSupported(Feature::AutoPistol));
+    LeftRow(2, "No spread", weapon.noSpread, game::IsSupported(Feature::NoSpread));
+    LeftRow(3, "No recoil", weapon.noRecoil, game::IsSupported(Feature::NoRecoil));
+
+    widgets::Text(kRightX, 253, theme::kDim, "Right click a [key] for its mode.");
+    widgets::Text(kRightX, 268, theme::kDim, "Escape clears a key.");
 }
 
 void VisualsTab()
 {
     Settings::Visuals& visuals = g_settings.visuals;
+    LeftGroup("Player ESP");
+    RightTopGroup("Other ESP");
+    RightBottomGroup("Chams");
 
-    ImGui::Checkbox("Box ESP", &visuals.boxEsp);
-    ImGui::Checkbox("Health bar ESP", &visuals.healthBar);
-    ImGui::Checkbox("Flags", &visuals.flags);
-    Toggle("Targets only", visuals.targetsOnly, Feature::Targets);
-    ImGui::Checkbox("Show downed NPCs", &visuals.showDowned);
-    ImGui::Checkbox("Preview with fake actors", &visuals.preview);
-    ColorSetting("Box colour", visuals.boxColor);
-    ColorSetting("Target colour", visuals.targetColor);
+    LeftRow(0, "Bounding box", visuals.boxEsp, true, &visuals.boxColor);
+    LeftRow(1, "Player name", visuals.playerName);
+    LeftRow(2, "Health bar", visuals.healthBar);
+    LeftRow(3, "Flags", visuals.flags);
+    LeftRow(4, "Targets only", visuals.targetsOnly, game::IsSupported(Feature::Targets), &visuals.targetColor);
+    widgets::Checkbox("Show downed NPCs", kLeftX, 86 + theme::kRow * 5, visuals.showDowned);
+    widgets::Checkbox("Preview", kLeftX, 86 + theme::kRow * 6, visuals.preview);
 
-    ImGui::Separator();
-    Toggle("Chams (visible)", visuals.chamsVisible, Feature::Chams);
-    ColorSetting("Visible colour", visuals.chamsVisibleColor);
-    Toggle("Chams (behind walls)", visuals.chamsHidden, Feature::Chams);
-    ColorSetting("Hidden colour", visuals.chamsHiddenColor);
+    static const std::vector<std::string> boxStyles = {"Full", "Corners", "Rounded"};
+    static const std::vector<std::string> healthPositions = {"Left", "Right", "Bottom"};
+    widgets::Combo("##boxstyle", "Box style", kRightX, 86, kControlWidth, boxStyles, visuals.boxStyle);
+    widgets::Combo("##healthpos", "Health bar position", kRightX, 123, kControlWidth, healthPositions,
+                   visuals.healthPosition);
+
+    const bool chams = game::IsSupported(Feature::Chams);
+    RightRow(253, "Visible", visuals.chamsVisible, chams, &visuals.chamsVisibleColor);
+    RightRow(268, "Behind walls", visuals.chamsHidden, chams, &visuals.chamsHiddenColor);
 }
 
-void TeleportSection()
+void TeleportBox()
 {
     static std::uintptr_t selected = 0;
     static bool failed = false;
 
     std::vector<game::Actor> targets = game::ReadActors();
     std::erase_if(targets, [](const game::Actor& actor) { return !actor.isTarget; });
-    const auto current = std::find_if(targets.begin(), targets.end(),
-                                      [](const game::Actor& actor) { return actor.address == selected; });
 
-    ImGui::BeginDisabled(!game::IsSupported(Feature::Teleport));
-    if (ImGui::BeginCombo("Target", current != targets.end() ? current->name.c_str() : "<none>")) {
-        for (const game::Actor& actor : targets) {
-            ImGui::PushID(reinterpret_cast<const void*>(actor.address));
-            if (ImGui::Selectable(actor.name.c_str(), actor.address == selected))
-                selected = actor.address;
-            ImGui::PopID();
-        }
-        ImGui::EndCombo();
+    std::vector<std::string> names;
+    int index = -1;
+    for (const game::Actor& actor : targets) {
+        if (actor.address == selected)
+            index = static_cast<int>(names.size());
+        names.push_back(actor.name);
     }
-    ImGui::BeginDisabled(current == targets.end());
-    if (ImGui::Button("Teleport to target"))
-        failed = !game::TeleportTo(*current);
-    ImGui::EndDisabled();
-    ImGui::EndDisabled();
+
+    if (widgets::Combo("##target", "Target", kRightX, 253, kControlWidth, names, index))
+        selected = targets[index].address;
+
+    if (widgets::Button("##teleport", "Teleport to target", kRightX, 290, kControlWidth) && index >= 0)
+        failed = !game::TeleportTo(targets[index]);
+
     if (failed)
-        ImGui::TextDisabled("Teleport failed. Player may not be found yet.");
+        widgets::Text(kRightX, 320, theme::kDim, "Teleport failed, try again.");
 }
 
 void MiscTab()
 {
     Settings::Misc& misc = g_settings.misc;
-    ImGui::Checkbox("Speedhack", &misc.speedhack);
-    ImGui::SliderFloat("Speed", &misc.speed, 0.1f, 10.0f, "%.1fx", ImGuiSliderFlags_AlwaysClamp);
+    LeftGroup("Movement");
+    RightTopGroup("Bots");
+    RightBottomGroup("Teleport");
 
-    Toggle("Airwalk", misc.airwalk, Feature::Airwalk);
-    Toggle("Super stealth", misc.superStealth, Feature::SuperStealth);
-    Toggle("Freeze bots", misc.freezeBots, Feature::FreezeBots);
-    Toggle("No bot action", misc.noBotAction, Feature::NoBotAction);
+    LeftRow(0, "Speedhack", misc.speedhack);
+    widgets::Slider("##speed", "Speed", 45, 101, 136, misc.speed, 0.1f, 10.0f);
+    Row("Airwalk", kLeftX, kLeftEdge, 134, misc.airwalk, game::IsSupported(Feature::Airwalk));
 
-    ImGui::Separator();
-    TeleportSection();
+    RightRow(86, "Super stealth", misc.superStealth, game::IsSupported(Feature::SuperStealth));
+    RightRow(101, "Freeze bots", misc.freezeBots, game::IsSupported(Feature::FreezeBots));
+    RightRow(116, "No bot action", misc.noBotAction, game::IsSupported(Feature::NoBotAction));
+
+    TeleportBox();
 }
 
-void ConfigTab()
+// A button whose label briefly reports whether its action worked.
+struct FlashButton {
+    double until = 0.0;
+    bool ok = false;
+
+    template <class Action>
+    void Draw(const char* id, const char* label, const char* done, float y, Action&& action)
+    {
+        const double now = ImGui::GetTime();
+        const char* shown = now < until ? (ok ? done : "Failed!") : label;
+        if (widgets::Button(id, shown, kLeftX + 7, y, kControlWidth)) {
+            ok = action();
+            until = now + 1.2;
+        }
+    }
+};
+
+void ConfigBox()
 {
-    static char name[64] = "default";
     static std::vector<std::string> names = config::List();
-    static std::string status;
+    static std::string current = "default";
+    static FlashButton load, save, create, remove;
 
-    ImGui::InputText("Name", name, sizeof(name));
+    int index = -1;
+    const auto found = std::find(names.begin(), names.end(), current);
+    if (found != names.end())
+        index = static_cast<int>(found - names.begin());
 
-    if (ImGui::BeginListBox("Saved")) {
-        for (const std::string& entry : names) {
-            if (ImGui::Selectable(entry.c_str(), entry == name))
-                std::snprintf(name, sizeof(name), "%s", entry.c_str());
+    if (widgets::Combo("##config", "Config", kLeftX + 7, 86, kControlWidth, names, index))
+        current = names[index];
+
+    load.Draw("##load", "Load config", "Loaded!", 124, [] { return config::Load(current, g_settings); });
+    save.Draw("##save", "Save config", "Saved!", 150, [] {
+        const bool ok = config::Save(current, g_settings);
+        names = config::List();
+        return ok;
+    });
+    create.Draw("##create", "Create config", "Created!", 176, [] {
+        // The first unused config_N.
+        for (int i = 1; i < 1000; ++i) {
+            const std::string name = "config_" + std::to_string(i);
+            if (std::find(names.begin(), names.end(), name) != names.end())
+                continue;
+            const bool ok = config::Save(name, g_settings);
+            names = config::List();
+            if (ok)
+                current = name;
+            return ok;
         }
-        ImGui::EndListBox();
-    }
+        return false;
+    });
+    remove.Draw("##delete", "Delete config", "Deleted!", 202, [] {
+        const bool ok = config::Remove(current);
+        names = config::List();
+        return ok;
+    });
 
-    if (ImGui::Button("Save")) {
-        status = config::Save(name, g_settings) ? "Saved." : "Save failed (check the name).";
-        names = config::List();
+    if (widgets::Button("##open", "Open file location", kLeftX + 7, 228, kControlWidth)) {
+        names = config::List(); // picks up files added by hand, too
+        ShellExecuteW(nullptr, L"open", config::Directory().c_str(), nullptr, nullptr, SW_SHOWNORMAL);
     }
-    ImGui::SameLine();
-    if (ImGui::Button("Load"))
-        status = config::Load(name, g_settings) ? "Loaded." : "No such config.";
-    ImGui::SameLine();
-    if (ImGui::Button("Delete")) {
-        status = config::Remove(name) ? "Deleted." : "No such config.";
-        names = config::List();
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("Refresh"))
-        names = config::List();
-
-    ImGui::TextUnformatted(status.c_str());
 }
 
-// Checks that the game's classes can be located at runtime, and lists live object candidates.
-void DebugTab()
+void DebugBox()
 {
-    static const char* const kClasses[] = {
-        "ZActorManager", "ZActor", "ZHitman5", "ZHM5MainCamera",
-        "ZHM5ItemWeapon", "ZHM5WeaponControl", "ZHM5WeaponRecoilController",
-    };
-    constexpr std::size_t kLimit = 2048;
+    const std::string status = game::Status();
+    float y = 86;
+    for (std::size_t start = 0; start < status.size(); y += theme::kRow) {
+        const std::size_t end = std::min(status.find('\n', start), status.size());
+        widgets::Text(kRightX, y, theme::kDim, status.substr(start, end - start).c_str());
+        start = end + 1;
+    }
 
-    ImGui::TextUnformatted(game::Status().c_str());
-    if (ImGui::Button("Dump actors to trainer.log"))
+    if (widgets::Button("##dumpactors", "Dump actors", kRightX, 160, kControlWidth))
         game::DumpActors();
-    if (ImGui::Button("Dump weapons to trainer.log (takes a few seconds)"))
+    if (widgets::Button("##dumpweapons", "Dump weapons", kRightX, 186, kControlWidth))
         game::DumpWeapons();
-    ImGui::Separator();
-
-    static int selected = 0;
-    static std::uintptr_t vtable = 0;
-    static std::vector<std::uintptr_t> instances;
-
-    ImGui::Combo("Class", &selected, kClasses, IM_ARRAYSIZE(kClasses));
-    if (ImGui::Button("Scan (freezes for a moment)")) {
-        vtable = rtti::FindVTable(kClasses[selected]);
-        instances = rtti::FindInstances(vtable, kLimit);
-    }
-
-    ImGui::Text("vtable: 0x%llX", static_cast<unsigned long long>(vtable));
-    ImGui::Text("candidates: %zu%s", instances.size(), instances.size() == kLimit ? " (limit)" : "");
-    if (ImGui::BeginListBox("Addresses")) {
-        for (const std::uintptr_t address : instances) {
-            char text[32];
-            std::snprintf(text, sizeof(text), "%llX", static_cast<unsigned long long>(address));
-            if (ImGui::Selectable(text))
-                ImGui::SetClipboardText(text);
-        }
-        ImGui::EndListBox();
-    }
-    ImGui::TextDisabled("Click an address to copy it.");
 }
 
-void Tab(const char* label, void (*content)())
+void SettingsTab()
 {
-    if (ImGui::BeginTabItem(label)) {
-        content();
-        ImGui::EndTabItem();
+    LeftGroup("Config");
+    RightTopGroup("Debug");
+    RightBottomGroup("Menu");
+
+    ConfigBox();
+    DebugBox();
+    widgets::Text(kRightX, 253, theme::kText, "Insert: show / hide menu");
+    widgets::Text(kRightX, 268, theme::kText, "End: unload");
+}
+
+struct Tab {
+    const char* name;
+    float x;
+    void (*draw)();
+};
+
+constexpr Tab kTabs[] = {
+    {"Assistance", 35, AssistanceTab},
+    {"Visuals", 138, VisualsTab},
+    {"Misc", 237, MiscTab},
+    {"Settings", 322, SettingsTab},
+};
+
+int g_tab = 1;
+
+// Drag by the top bar, except where the tabs are.
+void HandleDrag()
+{
+    static bool dragging = false;
+    const ImGuiIO& io = ImGui::GetIO();
+    const ImVec2 window = ImGui::GetWindowPos();
+
+    if (ImGui::IsMouseClicked(0) && ImGui::IsWindowHovered() &&
+        ImGui::IsMouseHoveringRect(window, {window.x + theme::kMenuWidth, window.y + theme::kDragHeight}, false)) {
+        dragging = !ImGui::IsAnyItemHovered();
     }
+    if (!io.MouseDown[0])
+        dragging = false;
+    if (dragging)
+        ImGui::SetWindowPos({window.x + io.MouseDelta.x, window.y + io.MouseDelta.y});
+}
+
+void Header()
+{
+    widgets::TripleBox(12, 12, 388, 54);
+    widgets::TripleBox(399, 12, 486, 54);
+
+    const ImVec2 window = ImGui::GetWindowPos();
+    for (int i = 0; i < IM_ARRAYSIZE(kTabs); ++i) {
+        const float width = ImGui::CalcTextSize(kTabs[i].name).x;
+        ImGui::SetCursorScreenPos({std::floor(window.x) + kTabs[i].x - 8, std::floor(window.y) + 14});
+        ImGui::PushID(i);
+        if (ImGui::InvisibleButton("##tab", {width + 16, 38}) && g_tab != i) {
+            g_tab = i;
+            widgets::Reset();
+        }
+        ImGui::PopID();
+        widgets::Text(kTabs[i].x, 32, g_tab == i ? theme::kAccent : theme::kText, kTabs[i].name);
+    }
+
+    const float width = ImGui::CalcTextSize("millionware").x;
+    widgets::Text(399 + std::floor((87 - width) * 0.5f), 32, theme::kAccent, "millionware");
 }
 
 } // namespace
 
 void Draw()
 {
-    ImGui::SetNextWindowSize({440, 480}, ImGuiCond_FirstUseEver);
-    if (ImGui::Begin("HITMAN 2 Trainer  |  Insert: menu  End: unload")) {
-        if (ImGui::BeginTabBar("tabs")) {
-            Tab("Weapon", WeaponTab);
-            Tab("Visuals", VisualsTab);
-            Tab("Misc", MiscTab);
-            Tab("Configs", ConfigTab);
-            Tab("Debug", DebugTab);
-            ImGui::EndTabBar();
-        }
-    }
+    ImGui::SetNextWindowPos({20, 30}, ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize({theme::kMenuWidth, theme::kMenuHeight});
+    ImGui::Begin("##millionware", nullptr,
+                 ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoMove |
+                     ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollWithMouse |
+                     ImGuiWindowFlags_NoBringToFrontOnFocus);
+    widgets::BeginFrame();
+
+    // Outer frame
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+    const ImVec2 min(std::floor(ImGui::GetWindowPos().x), std::floor(ImGui::GetWindowPos().y));
+    const ImVec2 max(min.x + theme::kMenuWidth, min.y + theme::kMenuHeight);
+    draw->AddRectFilled(min, max, theme::kBackground);
+    draw->AddRect(min, max, theme::kOutline);
+    draw->AddRect({min.x + 1, min.y + 1}, {max.x - 1, max.y - 1}, theme::kLight);
+    draw->AddRect({min.x + 2, min.y + 2}, {max.x - 2, max.y - 2}, theme::kDark);
+
+    Header();
+    kTabs[g_tab].draw();
+    HandleDrag(); // after the widgets, so it knows whether one is under the mouse
     ImGui::End();
+
+    widgets::EndFrame();
+}
+
+void Hide()
+{
+    widgets::Reset();
+}
+
+bool IsCapturingKey()
+{
+    return widgets::IsCapturingKey();
 }
 
 } // namespace menu

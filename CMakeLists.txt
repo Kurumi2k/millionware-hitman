@@ -43,6 +43,7 @@ target_include_directories(minhook PUBLIC ${minhook_SOURCE_DIR}/include)
 add_library(Hitman2Trainer SHARED
     src/dllmain.cpp
     src/config/config.cpp
+    src/core/keybind.cpp
     src/core/log.cpp
     src/features/esp.cpp
     src/features/speedhack.cpp
@@ -55,8 +56,11 @@ add_library(Hitman2Trainer SHARED
     src/game/weapons.cpp
     src/hooks/hook.cpp
     src/hooks/renderer.cpp
-    src/ui/menu.cpp)
+    src/ui/menu.cpp
+    src/ui/theme.cpp
+    src/ui/watermark.cpp
+    src/ui/widgets.cpp)
 target_include_directories(Hitman2Trainer PRIVATE src)
 target_compile_definitions(Hitman2Trainer PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
 target_compile_options(Hitman2Trainer PRIVATE /W4 /permissive- /utf-8)
-target_link_libraries(Hitman2Trainer PRIVATE imgui minhook d3d11 dxgi winmm)
+target_link_libraries(Hitman2Trainer PRIVATE imgui minhook d3d11 dxgi winmm gdi32 shell32)

@@ -1,36 +1,40 @@
 #pragma once
+#include "core/keybind.hpp"
 
 // Every user-facing option. A new option needs a member here and one line in ForEach().
 struct Settings {
     struct Weapon {
-        bool infiniteAmmo = false;
-        bool autoPistol = false;
-        bool noSpread = false;
-        bool noRecoil = false;
+        Toggle infiniteAmmo;
+        Toggle autoPistol;
+        Toggle noSpread;
+        Toggle noRecoil;
     } weapon;
 
     struct Visuals {
-        bool boxEsp = false;
-        bool healthBar = false;
-        bool flags = false;
-        bool targetsOnly = false;
+        Toggle boxEsp;
+        Toggle playerName;
+        Toggle healthBar;
+        Toggle flags;
+        Toggle targetsOnly;
         bool showDowned = false;
-        bool chamsVisible = false;
-        bool chamsHidden = false;
+        bool preview = false;
+        int boxStyle = 0;       // full, corners, rounded
+        int healthPosition = 0; // left, right, bottom
+        Toggle chamsVisible;
+        Toggle chamsHidden;
         float boxColor[4] = {1.0f, 1.0f, 1.0f, 1.0f};
         float targetColor[4] = {1.0f, 0.25f, 0.25f, 1.0f};
         float chamsVisibleColor[4] = {0.2f, 1.0f, 0.3f, 1.0f};
         float chamsHiddenColor[4] = {1.0f, 0.2f, 0.9f, 1.0f};
-        bool preview = false;
     } visuals;
 
     struct Misc {
-        bool airwalk = false;
-        bool speedhack = false;
+        Toggle airwalk;
+        Toggle speedhack;
         float speed = 2.0f;
-        bool superStealth = false;
-        bool freezeBots = false;
-        bool noBotAction = false;
+        Toggle superStealth;
+        Toggle freezeBots;
+        Toggle noBotAction;
     } misc;
 
     template <class Visitor>
@@ -42,17 +46,20 @@ struct Settings {
         visit("weapon.no_recoil", weapon.noRecoil);
 
         visit("visuals.box_esp", visuals.boxEsp);
+        visit("visuals.player_name", visuals.playerName);
         visit("visuals.health_bar", visuals.healthBar);
         visit("visuals.flags", visuals.flags);
         visit("visuals.targets_only", visuals.targetsOnly);
         visit("visuals.show_downed", visuals.showDowned);
+        visit("visuals.preview", visuals.preview);
+        visit("visuals.box_style", visuals.boxStyle);
+        visit("visuals.health_position", visuals.healthPosition);
         visit("visuals.chams_visible", visuals.chamsVisible);
         visit("visuals.chams_hidden", visuals.chamsHidden);
         visit("visuals.box_color", visuals.boxColor);
         visit("visuals.target_color", visuals.targetColor);
         visit("visuals.chams_visible_color", visuals.chamsVisibleColor);
         visit("visuals.chams_hidden_color", visuals.chamsHiddenColor);
-        visit("visuals.preview", visuals.preview);
 
         visit("misc.airwalk", misc.airwalk);
         visit("misc.speedhack", misc.speedhack);
