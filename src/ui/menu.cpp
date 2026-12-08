@@ -43,32 +43,54 @@ void RightBottomGroup(const char* title)
     widgets::Group(255, 237, 485, 387, title);
 }
 
-// A feature row: checkbox, hotkey and optionally a colour. Greyed out if unsupported.
-void Row(const char* label, float x, float edge, float y, Toggle& toggle, bool supported,
-         float (*color)[4] = nullptr)
+// A colour square at the right end of a row.
+void RowColor(const char* label, float edge, float y, float (&color)[4])
+{
+    ImGui::PushID(label);
+    widgets::Swatch("##color", edge - 16, y - 4, color);
+    ImGui::PopID();
+}
+
+void Soon(float edge, float y)
+{
+    widgets::Text(edge - ImGui::CalcTextSize("soon").x, y, theme::kDim, "soon");
+}
+
+// A feature row with a hotkey. Greyed out if unsupported.
+void KeyRow(const char* label, float x, float edge, float y, Toggle& toggle, bool supported = true)
 {
     widgets::Checkbox(label, x, y, toggle.enabled, supported);
-    if (color) {
-        ImGui::PushID(label);
-        widgets::Swatch("##color", edge - 16, y - 4, *color);
-        ImGui::PopID();
-    }
     if (supported)
-        widgets::Hotkey(toggle, color ? edge - 23 : edge, y);
+        widgets::Hotkey(toggle, edge, y);
     else
-        widgets::Text(edge - (color ? 23 : 0) - ImGui::CalcTextSize("soon").x, y, theme::kDim, "soon");
+        Soon(edge, y);
 }
 
-void LeftRow(int row, const char* label, Toggle& toggle, bool supported = true, float (*color)[4] = nullptr)
+// A feature row without a hotkey, optionally with a colour.
+void Row(const char* label, float x, float edge, float y, bool& value, bool supported = true,
+         float (*color)[4] = nullptr)
 {
-    Row(label, kLeftX, kLeftEdge, 86 + theme::kRow * row, toggle, supported, color);
+    widgets::Checkbox(label, x, y, value, supported);
+    if (color)
+        RowColor(label, edge, y, *color);
+    if (!supported)
+        Soon(color ? edge - 23 : edge, y);
 }
 
-void RightRow(float y, const char* label, Toggle& toggle, bool supported, float (*color)[4] = nullptr)
+float RowY(int row)
 {
-    Row(label, kRightX, kRightEdge, y, toggle, supported, color);
+    return 86 + theme::kRow * row;
 }
 
+void LeftRow(int row, const char* label, bool& value, bool supported = true, float (*color)[4] = nullptr)
+{
+    Row(label, kLeftX, kLeftEdge, RowY(row), value, supported, color);
+}
+
+void RightRow(float y, const char* label, bool& value, bool supported, float (*color)[4] = nullptr)
+{
+    Row(label, kRightX, kRightEdge, y, value, supported, color);
+}
 void AssistanceTab()
 {
     Settings::Weapon& weapon = g_settings.weapon;
@@ -77,7 +99,7 @@ void AssistanceTab()
     RightBottomGroup("Info");
 
     LeftRow(0, "Infinite ammo", weapon.infiniteAmmo, game::IsSupported(Feature::InfiniteAmmo));
-    LeftRow(1, "Auto pistol", weapon.autoPistol, game::IsSupported(Feature::AutoPistol));
+    KeyRow("Auto pistol", kLeftX, kLeftEdge, RowY(1), weapon.autoPistol, game::IsSupported(Feature::AutoPistol));
     LeftRow(2, "No spread", weapon.noSpread, game::IsSupported(Feature::NoSpread));
     LeftRow(3, "No recoil", weapon.noRecoil, game::IsSupported(Feature::NoRecoil));
 
@@ -92,14 +114,13 @@ void VisualsTab()
     RightTopGroup("Other ESP");
     RightBottomGroup("Chams");
 
-    LeftRow(0, "Bounding box", visuals.boxEsp, true, &visuals.boxColor);
-    LeftRow(1, "Player name", visuals.playerName);
-    LeftRow(2, "Health bar", visuals.healthBar);
-    LeftRow(3, "Flags", visuals.flags);
-    LeftRow(4, "Targets only", visuals.targetsOnly, game::IsSupported(Feature::Targets), &visuals.targetColor);
-    widgets::Checkbox("Show downed NPCs", kLeftX, 86 + theme::kRow * 5, visuals.showDowned);
-    widgets::Checkbox("Preview", kLeftX, 86 + theme::kRow * 6, visuals.preview);
-
+    KeyRow("ESP master switch", kLeftX, kLeftEdge, RowY(0), visuals.master);
+    LeftRow(1, "Bounding box", visuals.boxEsp, true, &visuals.boxColor);
+    LeftRow(2, "Player name", visuals.playerName);
+    LeftRow(3, "Health bar", visuals.healthBar);
+    LeftRow(4, "Flags", visuals.flags);
+    LeftRow(5, "Targets only", visuals.targetsOnly, game::IsSupported(Feature::Targets), &visuals.targetColor);
+    LeftRow(6, "Show downed NPCs", visuals.showDowned);
     static const std::vector<std::string> boxStyles = {"Full", "Corners", "Rounded"};
     static const std::vector<std::string> healthPositions = {"Left", "Right", "Bottom"};
     widgets::Combo("##boxstyle", "Box style", kRightX, 86, kControlWidth, boxStyles, visuals.boxStyle);
@@ -109,7 +130,7 @@ void VisualsTab()
     const bool chams = game::IsSupported(Feature::Chams);
     RightRow(253, "Visible", visuals.chamsVisible, chams, &visuals.chamsVisibleColor);
     RightRow(268, "Behind walls", visuals.chamsHidden, chams, &visuals.chamsHiddenColor);
-    RightRow(283, "Local player", visuals.chamsLocal, chams);
+    RightRow(283, "Local player", visuals.chamsLocal, chams, &visuals.chamsLocalColor);
 }
 
 void TeleportBox()
@@ -145,10 +166,10 @@ void MiscTab()
     RightTopGroup("Bots");
     RightBottomGroup("Teleport");
 
-    LeftRow(0, "Speedhack", misc.speedhack);
+    KeyRow("Speedhack", kLeftX, kLeftEdge, RowY(0), misc.speedhack);
     widgets::Slider("##speed", "Speed", 45, 101, 136, misc.speed, 0.1f, 10.0f);
 
-    RightRow(86, "Super stealth", misc.superStealth, game::IsSupported(Feature::SuperStealth));
+    KeyRow("Super stealth", kRightX, kRightEdge, 86, misc.superStealth, game::IsSupported(Feature::SuperStealth));
     RightRow(101, "Freeze bots", misc.freezeBots, game::IsSupported(Feature::FreezeBots));
     RightRow(116, "No bot action", misc.noBotAction, game::IsSupported(Feature::NoBotAction));
 
@@ -244,6 +265,8 @@ void SettingsTab()
     DebugBox();
     widgets::Text(kRightX, 253, theme::kText, "Insert: show / hide menu");
     widgets::Text(kRightX, 268, theme::kText, "End: unload");
+    widgets::Text(kRightX, 292, theme::kText, "Accent colour");
+    RowColor("accent", kRightEdge, 292, g_settings.menu.accent);
 }
 
 struct Tab {
@@ -293,11 +316,11 @@ void Header()
             widgets::Reset();
         }
         ImGui::PopID();
-        widgets::Text(kTabs[i].x, 32, g_tab == i ? theme::kAccent : theme::kText, kTabs[i].name);
+        widgets::Text(kTabs[i].x, 32, g_tab == i ? theme::Accent() : theme::kText, kTabs[i].name);
     }
 
     const float width = ImGui::CalcTextSize("millionware").x;
-    widgets::Text(399 + std::floor((87 - width) * 0.5f), 32, theme::kAccent, "millionware");
+    widgets::Text(399 + std::floor((87 - width) * 0.5f), 32, theme::Accent(), "millionware");
 }
 
 } // namespace

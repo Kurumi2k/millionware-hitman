@@ -4,39 +4,44 @@
 // Every user-facing option. A new option needs a member here and one line in ForEach().
 struct Settings {
     struct Weapon {
-        Toggle infiniteAmmo;
+        bool infiniteAmmo = false;
         Toggle autoPistol;
-        Toggle noSpread;
-        Toggle noRecoil;
+        bool noSpread = false;
+        bool noRecoil = false;
     } weapon;
 
     struct Visuals {
-        Toggle boxEsp;
-        Toggle playerName;
-        Toggle healthBar;
-        Toggle flags;
-        Toggle targetsOnly;
+        // Turns everything on the Visuals tab on or off. A bound key toggles it.
+        Toggle master{true, 0, Toggle::kToggle};
+        bool boxEsp = false;
+        bool playerName = false;
+        bool healthBar = false;
+        bool flags = false;
+        bool targetsOnly = false;
         bool showDowned = false;
-        bool preview = false;
         int boxStyle = 0;       // full, corners, rounded
         int healthPosition = 0; // left, right, bottom
-        Toggle chamsVisible;
-        Toggle chamsHidden;
-        Toggle chamsLocal; // paint the player's own character too
+        bool chamsVisible = false;
+        bool chamsHidden = false;
+        bool chamsLocal = false; // the player's own character
         float boxColor[4] = {1.0f, 1.0f, 1.0f, 1.0f};
         float targetColor[4] = {1.0f, 0.25f, 0.25f, 1.0f};
         float chamsVisibleColor[4] = {0.2f, 1.0f, 0.3f, 1.0f};
         float chamsHiddenColor[4] = {1.0f, 0.2f, 0.9f, 1.0f};
+        float chamsLocalColor[4] = {0.2f, 0.6f, 1.0f, 1.0f};
     } visuals;
 
     struct Misc {
         Toggle speedhack;
         float speed = 2.0f;
         Toggle superStealth;
-        Toggle freezeBots;
-        Toggle noBotAction;
+        bool freezeBots = false;
+        bool noBotAction = false;
     } misc;
 
+    struct Menu {
+        float accent[4] = {0.0f, 0.898f, 0.933f, 1.0f}; // watermark, tabs and logo
+    } menu;
     template <class Visitor>
     void ForEach(Visitor&& visit)
     {
@@ -45,13 +50,13 @@ struct Settings {
         visit("weapon.no_spread", weapon.noSpread);
         visit("weapon.no_recoil", weapon.noRecoil);
 
+        visit("visuals.master", visuals.master);
         visit("visuals.box_esp", visuals.boxEsp);
         visit("visuals.player_name", visuals.playerName);
         visit("visuals.health_bar", visuals.healthBar);
         visit("visuals.flags", visuals.flags);
         visit("visuals.targets_only", visuals.targetsOnly);
         visit("visuals.show_downed", visuals.showDowned);
-        visit("visuals.preview", visuals.preview);
         visit("visuals.box_style", visuals.boxStyle);
         visit("visuals.health_position", visuals.healthPosition);
         visit("visuals.chams_visible", visuals.chamsVisible);
@@ -61,12 +66,15 @@ struct Settings {
         visit("visuals.target_color", visuals.targetColor);
         visit("visuals.chams_visible_color", visuals.chamsVisibleColor);
         visit("visuals.chams_hidden_color", visuals.chamsHiddenColor);
+        visit("visuals.chams_local_color", visuals.chamsLocalColor);
 
         visit("misc.speedhack", misc.speedhack);
         visit("misc.speed", misc.speed);
         visit("misc.super_stealth", misc.superStealth);
         visit("misc.freeze_bots", misc.freezeBots);
         visit("misc.no_bot_action", misc.noBotAction);
+
+        visit("menu.accent", menu.accent);
     }
 };
 

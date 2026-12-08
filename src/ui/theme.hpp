@@ -24,6 +24,9 @@ inline constexpr float kMenuHeight = 402.0f;
 inline constexpr float kRow = 15.0f;
 inline constexpr float kDragHeight = 62.0f;
 
+// The user's accent colour, for the watermark, tabs and logo. kAccent colours the controls.
+ImU32 Accent();
+
 // Applies the ImGui style and font. Call once, after the ImGui context exists.
 void Apply();
 

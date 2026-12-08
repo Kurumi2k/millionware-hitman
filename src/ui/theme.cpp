@@ -1,11 +1,19 @@
 #include "ui/theme.hpp"
 
+#include "config/settings.hpp"
+
 #include <Windows.h>
 
 #include <filesystem>
 #include <string>
 
 namespace theme {
+
+ImU32 Accent()
+{
+    const float* c = g_settings.menu.accent;
+    return ImGui::ColorConvertFloat4ToU32({c[0], c[1], c[2], c[3]});
+}
 
 void Apply()
 {

@@ -131,11 +131,11 @@ void Draw()
     ImDrawList* draw = ImGui::GetForegroundDrawList();
     const ImVec2 position(6, 4);
     if (!g_view) {
-        draw->AddText(position, theme::kAccent, "millionware");
+        draw->AddText(position, theme::Accent(), "millionware");
         return;
     }
     draw->AddImage((ImTextureID)(intptr_t)g_view, position, {position.x + g_width, position.y + g_height},
-                   {0, 0}, {1, 1}, theme::kAccent);
+                   {0, 0}, {1, 1}, theme::Accent());
 }
 
 } // namespace watermark

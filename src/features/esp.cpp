@@ -69,14 +69,14 @@ void DrawActor(const game::Actor& actor, ImVec2 head, ImVec2 feet)
     const ImU32 color = ToColor(actor.isTarget ? visuals.targetColor : visuals.boxColor);
     ImDrawList* draw = ImGui::GetBackgroundDrawList();
 
-    if (visuals.boxEsp.IsOn())
+    if (visuals.boxEsp)
         DrawBox(draw, min, max, color, visuals.boxStyle);
 
-    const bool healthBar = visuals.healthBar.IsOn() && actor.health >= 0.0f;
+    const bool healthBar = visuals.healthBar && actor.health >= 0.0f;
     if (healthBar)
         DrawHealth(draw, min, max, std::clamp(actor.health, 0.0f, 1.0f), visuals.healthPosition);
 
-    if (visuals.flags.IsOn()) {
+    if (visuals.flags) {
         ImVec2 cursor(max.x + (healthBar && visuals.healthPosition == kRight ? 10.0f : 4.0f), min.y);
         const auto line = [&](const char* text) {
             draw->AddText({cursor.x + 1, cursor.y + 1}, IM_COL32_BLACK, text);
@@ -91,7 +91,7 @@ void DrawActor(const game::Actor& actor, ImVec2 head, ImVec2 feet)
             line("DOWN");
     }
 
-    if (visuals.playerName.IsOn() && !actor.name.empty()) {
+    if (visuals.playerName && !actor.name.empty()) {
         const ImVec2 size = ImGui::CalcTextSize(actor.name.c_str());
         const ImVec2 at(head.x - size.x * 0.5f, min.y - size.y - 2);
         draw->AddText({at.x + 1, at.y + 1}, IM_COL32_BLACK, actor.name.c_str());
@@ -99,39 +99,13 @@ void DrawActor(const game::Actor& actor, ImVec2 head, ImVec2 feet)
     }
 }
 
-// Two fake actors in the middle of the screen, to check colours and layout.
-void DrawPreview()
-{
-    const ImVec2 screen = ImGui::GetIO().DisplaySize;
-
-    game::Actor guard;
-    guard.name = "Preview guard";
-    guard.health = 0.65f;
-    guard.flags = game::kEnforcer;
-
-    game::Actor target;
-    target.name = "Preview target";
-    target.health = 1.0f;
-    target.isTarget = true;
-
-    const float top = screen.y * 0.35f;
-    const float bottom = screen.y * 0.70f;
-    if (!g_settings.visuals.targetsOnly.IsOn())
-        DrawActor(guard, {screen.x * 0.58f, top}, {screen.x * 0.58f, bottom});
-    DrawActor(target, {screen.x * 0.72f, top}, {screen.x * 0.72f, bottom});
-}
-
 } // namespace
 
 void Draw()
 {
     const Settings::Visuals& visuals = g_settings.visuals;
-    if (!visuals.boxEsp.IsOn() && !visuals.playerName.IsOn() && !visuals.healthBar.IsOn() &&
-        !visuals.flags.IsOn())
+    if (!visuals.master.IsOn() || (!visuals.boxEsp && !visuals.playerName && !visuals.healthBar && !visuals.flags))
         return;
-
-    if (visuals.preview)
-        DrawPreview();
 
     const ImVec2 screen = ImGui::GetIO().DisplaySize;
     const auto project = [screen](const game::Vec3& world, ImVec2& out) {
@@ -139,7 +113,7 @@ void Draw()
     };
 
     // A saved "targets only" must not hide everyone while targets cannot be identified.
-    const bool targetsOnly = visuals.targetsOnly.IsOn() && game::IsSupported(game::Feature::Targets);
+    const bool targetsOnly = visuals.targetsOnly && game::IsSupported(game::Feature::Targets);
 
     for (const game::Actor& actor : game::ReadActors()) {
         if (targetsOnly && !actor.isTarget)

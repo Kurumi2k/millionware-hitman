@@ -38,13 +38,13 @@ std::vector<std::uintptr_t> g_bodies;
 
 bool Frozen()
 {
-    return g_settings.misc.freezeBots.IsOn();
+    return g_settings.misc.freezeBots;
 }
 
 // A frozen bot must not decide anything either.
 bool Passive()
 {
-    return Frozen() || g_settings.misc.noBotAction.IsOn();
+    return Frozen() || g_settings.misc.noBotAction;
 }
 
 // Takes the player and downed bodies out of what the AI can perceive, or puts them back. Runs

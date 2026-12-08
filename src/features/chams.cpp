@@ -23,7 +23,8 @@ constexpr int kScenePassTargets = 5;
 // them is ever handed to the game's drawing.
 constexpr char kShader[] = "float4 main() : SV_Target { return 1; }";
 
-enum Layer { kHidden, kVisible, kLayers };
+// In the order they are laid over the frame.
+enum Layer { kHidden, kVisible, kLocal, kLayers };
 
 struct Target {
     ID3D11Texture2D* texture = nullptr;
@@ -162,17 +163,21 @@ ID3D11DepthStencilState* VisibleOnly(ID3D11Device* device, ID3D11DepthStencilSta
 
 void Paint(ID3D11DeviceContext* context, void (*draw)(void*), void* arguments)
 {
-    const bool enabled[kLayers] = {g_settings.visuals.chamsHidden.IsOn(), g_settings.visuals.chamsVisible.IsOn()};
-    if (!meshes::DrawingSkinned() || (!enabled[kHidden] && !enabled[kVisible]))
+    const Settings::Visuals& visuals = g_settings.visuals;
+    if (!meshes::DrawingSkinned() || !visuals.master.IsOn())
         return;
 
+    // The player's own character has a layer and colour of its own.
+    bool enabled[kLayers] = {};
     const meshes::Owner owner = meshes::DrawingOwner();
     if (owner == meshes::kPlayer) {
-        if (!g_settings.visuals.chamsLocal.IsOn())
-            return;
-    } else if (g_settings.visuals.targetsOnly.IsOn() && owner != meshes::kTarget) {
-        return;
+        enabled[kLocal] = visuals.chamsLocal;
+    } else if (!visuals.targetsOnly || owner == meshes::kTarget) {
+        enabled[kHidden] = visuals.chamsHidden;
+        enabled[kVisible] = visuals.chamsVisible;
     }
+    if (!enabled[kHidden] && !enabled[kVisible] && !enabled[kLocal])
+        return;
 
     ID3D11RenderTargetView* targets[D3D11_SIMULTANEOUS_RENDER_TARGET_COUNT] = {};
     ID3D11DepthStencilView* depth = nullptr;
@@ -252,7 +257,8 @@ void Composite()
 
     // Report once, a few seconds after being switched on, to help if nothing is coloured.
     static int frames = 0;
-    if (!g_settings.visuals.chamsHidden.IsOn() && !g_settings.visuals.chamsVisible.IsOn()) {
+    const Settings::Visuals& visuals = g_settings.visuals;
+    if (!visuals.master.IsOn() || (!visuals.chamsHidden && !visuals.chamsVisible && !visuals.chamsLocal)) {
         frames = 0;
     } else if (frames <= 300) {
         const meshes::Counts counts = meshes::TakeCounts();
@@ -270,8 +276,8 @@ void Composite()
     ImDrawList* list = ImGui::GetBackgroundDrawList();
     const ImVec2 screen = ImGui::GetIO().DisplaySize;
     g_screen = screen;
-    const float* colours[kLayers] = {g_settings.visuals.chamsHiddenColor, g_settings.visuals.chamsVisibleColor};
-    for (int i = 0; i < kLayers; ++i) { // hidden first, so visible parts cover it
+    const float* colours[kLayers] = {visuals.chamsHiddenColor, visuals.chamsVisibleColor, visuals.chamsLocalColor};
+    for (int i = 0; i < kLayers; ++i) { // later layers cover earlier ones
         const float* c = colours[i];
         if (g_layers[i].painted)
             list->AddImage(reinterpret_cast<ImTextureID>(g_layers[i].view), {0, 0}, screen, {0, 0},
