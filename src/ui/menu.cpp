@@ -47,14 +47,14 @@ void VisualsTab()
 {
     Settings::Visuals& visuals = g_settings.visuals;
 
-    // The ESP drawing code works; it just has no game data yet, hence the preview switch.
+    // Health bar and flags stay clickable so the preview can show them.
     ImGui::Checkbox("Box ESP", &visuals.boxEsp);
     ImGui::Checkbox("Health bar ESP", &visuals.healthBar);
     ImGui::Checkbox("Flags", &visuals.flags);
-    ImGui::Checkbox("Targets only", &visuals.targetsOnly);
+    Toggle("Targets only", visuals.targetsOnly, Feature::Targets);
     ImGui::Checkbox("Preview with fake actors", &visuals.preview);
-    if (!game::IsSupported(Feature::Actors))
-        ImGui::TextDisabled("Real actors are not read yet.");
+    if (!game::IsSupported(Feature::Health) || !game::IsSupported(Feature::Flags))
+        ImGui::TextDisabled("Real actors have no health bar or flags yet.");
     ColorSetting("Box colour", visuals.boxColor);
     ColorSetting("Target colour", visuals.targetColor);
 
@@ -151,6 +151,11 @@ void DebugTab()
         "ZHM5ItemWeapon", "ZHM5WeaponControl", "ZHM5WeaponRecoilController",
     };
     constexpr std::size_t kLimit = 2048;
+
+    ImGui::TextUnformatted(game::Status().c_str());
+    if (ImGui::Button("Dump actors to trainer.log"))
+        game::DumpActors();
+    ImGui::Separator();
 
     static int selected = 0;
     static std::uintptr_t vtable = 0;

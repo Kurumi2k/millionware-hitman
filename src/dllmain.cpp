@@ -1,6 +1,7 @@
 #include "config/config.hpp"
 #include "core/log.hpp"
 #include "features/speedhack.hpp"
+#include "game/game.hpp"
 #include "hooks/hook.hpp"
 #include "hooks/renderer.hpp"
 
@@ -34,6 +35,7 @@ DWORD WINAPI MainThread(LPVOID parameter)
         hook::Shutdown();
         Sleep(500); // let threads that are inside a detour get out
         renderer::Release();
+        game::Shutdown();
     }
 
     logger::Write("unloaded");

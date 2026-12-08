@@ -95,10 +95,17 @@ std::vector<std::uintptr_t> FindInstances(std::uintptr_t vtable, std::size_t lim
     if (!vtable)
         limit = 0;
 
+    // Our own stack holds copies of the value we are looking for; never report those.
+    ULONG_PTR stackLow = 0;
+    ULONG_PTR stackHigh = 0;
+    GetCurrentThreadStackLimits(&stackLow, &stackHigh);
+
     MEMORY_BASIC_INFORMATION info{};
     const std::uint8_t* address = nullptr;
     while (found < limit && VirtualQuery(address, &info, sizeof(info)) == sizeof(info)) {
-        if (info.State == MEM_COMMIT && info.Type == MEM_PRIVATE && info.Protect == PAGE_READWRITE) {
+        const auto region = reinterpret_cast<ULONG_PTR>(info.BaseAddress);
+        const bool ownStack = region >= stackLow && region < stackHigh;
+        if (!ownStack && info.State == MEM_COMMIT && info.Type == MEM_PRIVATE && info.Protect == PAGE_READWRITE) {
             found += ScanRegion(static_cast<const std::uintptr_t*>(info.BaseAddress),
                                 info.RegionSize / sizeof(std::uintptr_t), vtable, results.data() + found,
                                 limit - found);

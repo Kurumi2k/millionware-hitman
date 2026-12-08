@@ -33,7 +33,7 @@ void DrawActor(const game::Actor& actor, ImVec2 head, ImVec2 feet)
         draw->AddRect(min, max, color);
     }
 
-    if (visuals.healthBar) {
+    if (visuals.healthBar && actor.health >= 0.0f) {
         const float health = std::clamp(actor.health, 0.0f, 1.0f);
         const ImU32 fill = IM_COL32(static_cast<int>(255 * (1 - health)), static_cast<int>(255 * health), 0, 255);
         draw->AddRectFilled({min.x - 7, min.y - 1}, {min.x - 3, max.y + 1}, IM_COL32_BLACK);
@@ -77,6 +77,7 @@ void DrawPreview()
 
     game::Actor target;
     target.name = "Preview target";
+    target.health = 1.0f;
     target.isTarget = true;
 
     const float top = screen.y * 0.35f;
@@ -97,12 +98,20 @@ void Draw()
     if (visuals.preview)
         DrawPreview();
 
+    const ImVec2 screen = ImGui::GetIO().DisplaySize;
+    const auto project = [screen](const game::Vec3& world, ImVec2& out) {
+        return game::WorldToScreen(world, screen.x, screen.y, out.x, out.y);
+    };
+
+    // A saved "targets only" must not hide everyone while targets cannot be identified.
+    const bool targetsOnly = visuals.targetsOnly && game::IsSupported(game::Feature::Targets);
+
     for (const game::Actor& actor : game::ReadActors()) {
-        if (visuals.targetsOnly && !actor.isTarget)
+        if (targetsOnly && !actor.isTarget)
             continue;
 
         ImVec2 head, feet;
-        if (game::WorldToScreen(actor.head, head.x, head.y) && game::WorldToScreen(actor.feet, feet.x, feet.y))
+        if (project(actor.head, head) && project(actor.feet, feet))
             DrawActor(actor, head, feet);
     }
 }

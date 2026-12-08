@@ -3,6 +3,7 @@
 #include "core/log.hpp"
 #include "features/esp.hpp"
 #include "features/speedhack.hpp"
+#include "game/game.hpp"
 #include "hooks/hook.hpp"
 #include "ui/menu.hpp"
 
@@ -148,6 +149,7 @@ void DrawFrame()
     }
 
     ImGui::NewFrame();
+    game::Update();
     esp::Draw();
     if (menuOpen)
         menu::Draw();

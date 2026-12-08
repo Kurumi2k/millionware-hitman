@@ -7,7 +7,10 @@
 namespace game {
 
 enum class Feature {
-    Actors, // ESP data and the target list
+    Actors,  // ESP boxes and names
+    Targets, // knowing which actors are mission targets
+    Health,
+    Flags,
     InfiniteAmmo,
     AutoPistol,
     NoSpread,
@@ -39,15 +42,26 @@ struct Actor {
     std::string name;
     Vec3 feet;
     Vec3 head;
-    float health = 1.0f; // 0..1
+    float health = -1.0f; // 0..1, negative when unknown
     std::uint32_t flags = 0;
     bool isTarget = false;
 };
 
-// Both return nothing/false while Feature::Actors is unsupported.
+// Call once per rendered frame.
+void Update();
+
+// Call before the DLL unloads.
+void Shutdown();
+
 std::vector<Actor> ReadActors();
-bool WorldToScreen(const Vec3& world, float& screenX, float& screenY);
+bool WorldToScreen(const Vec3& world, float screenWidth, float screenHeight, float& screenX, float& screenY);
 
 bool TeleportTo(const Actor& actor);
+
+// One line describing what is currently being read, for the Debug tab.
+std::string Status();
+
+// Writes every active actor, including its raw memory, to the log.
+void DumpActors();
 
 } // namespace game

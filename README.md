@@ -24,8 +24,9 @@ Locally (Visual Studio with the C++ workload):
 | Feature | State |
 | --- | --- |
 | Overlay, menu, configs | written |
-| Speedhack | written (scales the Windows clocks) |
-| Box / health bar / flags / targets-only ESP | drawing written, preview only: no actor data yet |
+| Speedhack | working (scales the Windows clocks) |
+| Box ESP with names | written, needs in-game testing |
+| Health bar / flags / targets-only ESP | preview only: fields not identified yet |
 | Chams | not implemented |
 | Infinite ammo, auto pistol, no spread, no recoil | not implemented |
 | Airwalk, super stealth, teleport, freeze bots, no bot action | not implemented |
