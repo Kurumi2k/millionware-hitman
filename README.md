@@ -1,15 +1,6 @@
 # HITMAN 2 (2018) offline trainer
 
-Internal DLL for game version 2.72, DirectX 11, using Dear ImGui and MinHook. For offline play only.
-
-## Build
-
-Push to GitHub. The `build` workflow produces `Hitman2Trainer.dll` as a downloadable artifact.
-
-Locally (Visual Studio with the C++ workload):
-
-    cmake -S . -B build -A x64
-    cmake --build build --config Release
+Internal DLL for game version 2.72, DirectX 11, using Dear ImGui and MinHook. Vibecoded with Claude Code in 4 hours.
 
 ## Use
 
