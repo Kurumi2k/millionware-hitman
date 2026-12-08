@@ -5,7 +5,6 @@
 #include "game/offsets.hpp"
 #include "hooks/hook.hpp"
 
-#include <array>
 #include <atomic>
 #include <cmath>
 #include <cstdint>
@@ -30,13 +29,10 @@ DrawMeshFn* g_originalDrawInstanced = nullptr;
 thread_local bool t_skinned = false;
 thread_local Owner t_owner = kUnknown;
 thread_local std::uintptr_t t_transform = 0; // of the mesh whose constants were last written
-thread_local bool t_reflected = false;       // ...and whether its camera is a mirror image
 std::atomic<unsigned> g_all{0};
 std::atomic<unsigned> g_skinned{0};
 std::atomic<unsigned> g_owners[kOwners] = {};
 std::atomic<float> g_closestToPlayer{-1.0f};
-std::atomic<unsigned> g_reflected{0};
-std::atomic<int> g_handedness{0}; // which way round most cameras are
 
 std::shared_mutex g_mutex; // characters are set on the render thread, read while drawing
 std::vector<Character> g_characters;
@@ -49,34 +45,6 @@ bool MeshPosition(game::Vec3& out)
     if (!table || !t_transform || !memory::Read(t_transform + field::kTransformIndex, index) || index < 0)
         return false;
     return memory::Read(table + index * field::kTransformRecordSize + field::kTransformPosition, out);
-}
-
-using Matrix = std::array<float, 16>;
-
-float Determinant(const Matrix& m)
-{
-    const float a = m[0] * m[5] - m[1] * m[4], b = m[0] * m[6] - m[2] * m[4], c = m[0] * m[7] - m[3] * m[4];
-    const float d = m[1] * m[6] - m[2] * m[5], e = m[1] * m[7] - m[3] * m[5], f = m[2] * m[7] - m[3] * m[6];
-    const float g = m[8] * m[13] - m[9] * m[12], h = m[8] * m[14] - m[10] * m[12], i = m[8] * m[15] - m[11] * m[12];
-    const float j = m[9] * m[14] - m[10] * m[13], k = m[9] * m[15] - m[11] * m[13], l = m[10] * m[15] - m[11] * m[14];
-    return a * l - b * k + c * j + d * i - e * h + f * g;
-}
-
-// Reflections are drawn by a mirrored camera, whose matrix has the opposite orientation to the
-// main one. Most draws belong to the main camera, so the rarer orientation is the reflection.
-bool IsReflection(std::uintptr_t cameraMatrix)
-{
-    Matrix matrix;
-    if (!memory::Read(cameraMatrix, matrix))
-        return false;
-    const bool negative = Determinant(matrix) < 0;
-
-    const int balance = g_handedness.load(std::memory_order_relaxed);
-    if (negative && balance > -10000)
-        g_handedness.fetch_sub(1, std::memory_order_relaxed);
-    else if (!negative && balance < 10000)
-        g_handedness.fetch_add(1, std::memory_order_relaxed);
-    return negative != (balance < 0);
 }
 
 // The nearest character standing where the mesh is.
@@ -124,22 +92,18 @@ void Run(DrawMeshFn* original, void* context, std::uintptr_t entry, std::uintptr
         t_owner = single ? FindOwner() : kUnknown;
         g_skinned.fetch_add(1, std::memory_order_relaxed);
         g_owners[t_owner].fetch_add(1, std::memory_order_relaxed);
-        if (t_reflected)
-            g_reflected.fetch_add(1, std::memory_order_relaxed);
     }
     original(context, entry, third, fourth);
     t_skinned = false;
     t_transform = 0; // some draws write no transform and must not inherit this one
-    t_reflected = false;
 }
 
-std::uintptr_t HookedFillInstance(std::uintptr_t a, std::uintptr_t camera, std::uintptr_t c, std::uintptr_t transform,
+std::uintptr_t HookedFillInstance(std::uintptr_t a, std::uintptr_t b, std::uintptr_t c, std::uintptr_t transform,
                                   std::uintptr_t e, std::uintptr_t f, std::uintptr_t g, std::uintptr_t h,
                                   std::uintptr_t i, std::uintptr_t j, std::uintptr_t k)
 {
     t_transform = transform;
-    t_reflected = IsReflection(camera);
-    return g_originalFillInstance(a, camera, c, transform, e, f, g, h, i, j, k);
+    return g_originalFillInstance(a, b, c, transform, e, f, g, h, i, j, k);
 }
 
 void HookedDraw(void* context, std::uintptr_t entry, std::uintptr_t third, std::uintptr_t fourth)
@@ -171,11 +135,6 @@ bool DrawingSkinned()
     return t_skinned;
 }
 
-bool DrawingReflection()
-{
-    return t_reflected;
-}
-
 Owner DrawingOwner()
 {
     return t_owner;
@@ -192,7 +151,6 @@ Counts TakeCounts()
     Counts counts{g_all.exchange(0), g_skinned.exchange(0), {}, g_closestToPlayer.exchange(-1.0f)};
     for (int i = 0; i < kOwners; ++i)
         counts.owners[i] = g_owners[i].exchange(0);
-    counts.reflected = g_reflected.exchange(0);
     return counts;
 }
 

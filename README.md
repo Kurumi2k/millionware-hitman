@@ -31,7 +31,7 @@ next to the DLL.
 | Health bar, targets-only ESP | working |
 | Flags (target, enforcer, down) | working |
 | Teleport to target | working |
-| Chams (visible, behind walls) | working; targets-only and excluding your own character need testing |
+| Chams (visible, behind walls) | working; some window reflections get painted, and people the game does not draw (indoors) are not shown |
 | Infinite ammo (all firearms you hold) | working |
 | Auto pistol (any single shot firearm) | working |
 | No spread, no recoil (all firearms you hold) | working |

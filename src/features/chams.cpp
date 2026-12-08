@@ -11,7 +11,6 @@
 
 #include <cmath>
 #include <cstring>
-#include <iterator>
 #include <mutex>
 
 namespace chams {
@@ -20,9 +19,9 @@ namespace {
 // The game's pass that fills its geometry buffers binds at least this many targets.
 constexpr int kScenePassTargets = 5;
 
-constexpr char kShader[] =
-    "cbuffer Colour : register(b0) { float4 colour; };"
-    "float4 main() : SV_Target { return colour; }";
+// The layers are white masks: colours are applied when they are laid over the frame, so none of
+// them is ever handed to the game's drawing.
+constexpr char kShader[] = "float4 main() : SV_Target { return 1; }";
 
 enum Layer { kHidden, kVisible, kLayers };
 
@@ -30,7 +29,6 @@ struct Target {
     ID3D11Texture2D* texture = nullptr;
     ID3D11RenderTargetView* target = nullptr;
     ID3D11ShaderResourceView* view = nullptr;
-    ID3D11Buffer* colour = nullptr;
     bool painted = false;
 };
 
@@ -61,7 +59,6 @@ void DropLayers()
         Drop(layer.view);
         Drop(layer.target);
         Drop(layer.texture);
-        Drop(layer.colour);
         layer.painted = false;
     }
     g_width = g_height = 0;
@@ -99,15 +96,10 @@ bool CreateLayers(ID3D11Device* device, UINT width, UINT height)
     texture.SampleDesc.Count = 1;
     texture.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
 
-    D3D11_BUFFER_DESC colour{};
-    colour.ByteWidth = 4 * sizeof(float);
-    colour.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
-
     for (Target& layer : g_layers) {
         if (FAILED(device->CreateTexture2D(&texture, nullptr, &layer.texture)) ||
             FAILED(device->CreateRenderTargetView(layer.texture, nullptr, &layer.target)) ||
-            FAILED(device->CreateShaderResourceView(layer.texture, nullptr, &layer.view)) ||
-            FAILED(device->CreateBuffer(&colour, nullptr, &layer.colour))) {
+            FAILED(device->CreateShaderResourceView(layer.texture, nullptr, &layer.view))) {
             DropLayers();
             return false;
         }
@@ -166,39 +158,12 @@ ID3D11DepthStencilState* VisibleOnly(ID3D11Device* device, ID3D11DepthStencilSta
     return state;
 }
 
-// Logs each different view painted into, once. More than one would explain a second copy of a
-// character, from a reflection or another camera.
-void ReportView(ID3D11DepthStencilView* depth, const D3D11_VIEWPORT& viewport)
-{
-    struct View {
-        ID3D11Resource* depth;
-        float x, y, width, height;
-    };
-    static View seen[12] = {};
-    static int count = 0;
-
-    ID3D11Resource* resource = nullptr;
-    depth->GetResource(&resource);
-    resource->Release(); // only the address is compared
-    const View view{resource, viewport.TopLeftX, viewport.TopLeftY, viewport.Width, viewport.Height};
-    for (int i = 0; i < count; ++i) {
-        if (seen[i].depth == view.depth && seen[i].x == view.x && seen[i].y == view.y &&
-            seen[i].width == view.width && seen[i].height == view.height)
-            return;
-    }
-    if (count == static_cast<int>(std::size(seen)))
-        return;
-    seen[count++] = view;
-    logger::Write("chams: view %d depth %p at %.0f,%.0f size %.0fx%.0f", count, static_cast<void*>(view.depth), view.x,
-                  view.y, view.width, view.height);
-}
-
 } // namespace
 
 void Paint(ID3D11DeviceContext* context, void (*draw)(void*), void* arguments)
 {
     const bool enabled[kLayers] = {g_settings.visuals.chamsHidden.IsOn(), g_settings.visuals.chamsVisible.IsOn()};
-    if (!meshes::DrawingSkinned() || meshes::DrawingReflection() || (!enabled[kHidden] && !enabled[kVisible]))
+    if (!meshes::DrawingSkinned() || (!enabled[kHidden] && !enabled[kVisible]))
         return;
 
     const meshes::Owner owner = meshes::DrawingOwner();
@@ -232,14 +197,12 @@ void Paint(ID3D11DeviceContext* context, void (*draw)(void*), void* arguments)
 
     if (!g_failed && width) {
         ID3D11PixelShader* shader = nullptr;
-        ID3D11Buffer* constants = nullptr;
         ID3D11DepthStencilState* depthState = nullptr;
         ID3D11BlendState* blend = nullptr;
         UINT stencil = 0;
         float factor[4] = {};
         UINT mask = 0;
         context->PSGetShader(&shader, nullptr, nullptr);
-        context->PSGetConstantBuffers(0, 1, &constants);
         context->OMGetDepthStencilState(&depthState, &stencil);
         context->OMGetBlendState(&blend, factor, &mask);
 
@@ -247,7 +210,6 @@ void Paint(ID3D11DeviceContext* context, void (*draw)(void*), void* arguments)
         UINT viewports = 1;
         context->RSGetViewports(&viewports, &viewport);
         if (viewports) {
-            ReportView(depth, viewport);
             g_usedWidth = viewport.Width / width;
             g_usedHeight = viewport.Height / height;
         }
@@ -260,10 +222,6 @@ void Paint(ID3D11DeviceContext* context, void (*draw)(void*), void* arguments)
             if (!enabled[i])
                 continue;
             Target& layer = g_layers[i];
-            const float* colour = i == kHidden ? g_settings.visuals.chamsHiddenColor
-                                               : g_settings.visuals.chamsVisibleColor;
-            context->UpdateSubresource(layer.colour, 0, nullptr, colour, 0, 0);
-            context->PSSetConstantBuffers(0, 1, &layer.colour);
             context->OMSetRenderTargets(1, &layer.target, depth);
             context->OMSetDepthStencilState(i == kHidden ? g_noDepth : visibleOnly, 0);
             draw(arguments);
@@ -275,11 +233,9 @@ void Paint(ID3D11DeviceContext* context, void (*draw)(void*), void* arguments)
         context->OMSetDepthStencilState(depthState, stencil);
         context->OMSetBlendState(blend, factor, mask);
         context->PSSetShader(shader, nullptr, 0);
-        context->PSSetConstantBuffers(0, 1, &constants);
 
         Drop(visibleOnly);
         Drop(shader);
-        Drop(constants);
         Drop(depthState);
         Drop(blend);
     }
@@ -305,20 +261,22 @@ void Composite()
         } else if (frames == 300) {
             logger::Write("chams: last frame %u mesh draws, %u skinned; %u painted in 300 frames", counts.all,
                           counts.skinned, g_painted);
-            logger::Write("chams: owners unknown %u, player %u, target %u, other %u; closest to player %.2f m; reflected %u",
+            logger::Write("chams: owners unknown %u, player %u, target %u, other %u; closest to player %.2f m",
                           counts.owners[meshes::kUnknown], counts.owners[meshes::kPlayer],
-                          counts.owners[meshes::kTarget], counts.owners[meshes::kOther], counts.closestToPlayer,
-                          counts.reflected);
+                          counts.owners[meshes::kTarget], counts.owners[meshes::kOther], counts.closestToPlayer);
         }
     }
 
     ImDrawList* list = ImGui::GetBackgroundDrawList();
     const ImVec2 screen = ImGui::GetIO().DisplaySize;
     g_screen = screen;
-    for (const Target& layer : g_layers) { // hidden first, so visible parts cover it
-        if (layer.painted)
-            list->AddImage(reinterpret_cast<ImTextureID>(layer.view), {0, 0}, screen, {0, 0},
-                           {g_usedWidth, g_usedHeight});
+    const float* colours[kLayers] = {g_settings.visuals.chamsHiddenColor, g_settings.visuals.chamsVisibleColor};
+    for (int i = 0; i < kLayers; ++i) { // hidden first, so visible parts cover it
+        const float* c = colours[i];
+        if (g_layers[i].painted)
+            list->AddImage(reinterpret_cast<ImTextureID>(g_layers[i].view), {0, 0}, screen, {0, 0},
+                           {g_usedWidth, g_usedHeight},
+                           ImGui::ColorConvertFloat4ToU32({c[0], c[1], c[2], c[3]}));
     }
 }
 
