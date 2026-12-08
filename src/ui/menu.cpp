@@ -159,6 +159,26 @@ void TeleportBox()
         widgets::Text(kRightX, 320, theme::kDim, "Teleport failed, try again.");
 }
 
+void KillTargetsButton()
+{
+    static int killed = 0;
+    static double until = 0.0;
+
+    if (widgets::Button("##kill_targets", "Kill all targets", kLeftX + 16, 140, kControlWidth) &&
+        game::IsSupported(Feature::Targets)) {
+        killed = game::KillTargets();
+        until = ImGui::GetTime() + 3.0;
+    }
+
+    const char* note = "Counted as accidents.";
+    char result[48];
+    if (ImGui::GetTime() < until) {
+        std::snprintf(result, sizeof(result), killed ? "Killed %d target(s)." : "No living targets found.", killed);
+        note = result;
+    }
+    widgets::Text(kLeftX + 16, 170, theme::kDim, note);
+}
+
 void MiscTab()
 {
     Settings::Misc& misc = g_settings.misc;
@@ -174,6 +194,7 @@ void MiscTab()
     RightRow(116, "No bot action", misc.noBotAction, game::IsSupported(Feature::NoBotAction));
 
     TeleportBox();
+    KillTargetsButton();
 }
 
 // A button whose label briefly reports whether its action worked.

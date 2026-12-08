@@ -11,8 +11,8 @@ struct Settings {
     } weapon;
 
     struct Visuals {
-        // Turns everything on the Visuals tab on or off. A bound key toggles it.
-        Toggle master{true, 0, Toggle::kToggle};
+        // Turns everything on the Visuals tab on or off. Right click its key to choose toggle or hold.
+        Toggle master{true, 0, Toggle::kAlways};
         bool boxEsp = false;
         bool playerName = false;
         bool healthBar = false;
@@ -40,7 +40,7 @@ struct Settings {
     } misc;
 
     struct Menu {
-        float accent[4] = {0.0f, 0.898f, 0.933f, 1.0f}; // watermark, tabs and logo
+        float accent[4] = {0.0f, 0.898f, 0.933f, 1.0f}; // watermark, tabs, logo and controls
     } menu;
     template <class Visitor>
     void ForEach(Visitor&& visit)

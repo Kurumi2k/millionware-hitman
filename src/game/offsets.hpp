@@ -82,6 +82,10 @@ constexpr int kUnconscious = 3;
 constexpr std::size_t kSize = 0x13A0;
 } // namespace actor
 
+// void(ZActor*, item ref*, setpiece ref*, int damageEvent, int): the game's own scripted
+// "accident" death. The two refs are 16 and 8 bytes, zero for none, and are cleared by the call.
+constexpr std::uintptr_t kAccidentKillRva = 0x2B1370;
+
 namespace weapon { // ZHM5ItemWeapon
 constexpr std::uintptr_t kSetMagazineRva = 0x153820; // void(firearm, int bullets)
 constexpr std::uintptr_t kGetMagazineRva = 0x128E30; // int(firearm)

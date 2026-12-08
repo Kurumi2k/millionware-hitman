@@ -267,7 +267,7 @@ void DrawList()
             draw->AddRectFilled(rowA, rowB, kRowHover);
         if (hovered && !fresh && ImGui::IsMouseClicked(0))
             clicked = i;
-        const ImU32 color = i == list.selected ? kAccent : (hovered ? kHover : kText);
+        const ImU32 color = i == list.selected ? Accent() : (hovered ? kHover : kText);
         ShadowText(draw, Offset(rowA, 6, kItemHeight * 0.5f), color, list.items[i].c_str());
     }
 
@@ -374,7 +374,7 @@ bool Checkbox(const char* label, float x, float centreY, bool& value, bool enabl
     }
 
     Border(g.draw, a, b, kDark, 1);
-    g.draw->AddRectFilled(a, b, enabled && value ? kAccent : kTrack);
+    g.draw->AddRectFilled(a, b, enabled && value ? Accent() : kTrack);
     Text(x + kCheckSize + 7, centreY, enabled ? kText : kDim, label);
     return pressed;
 }
@@ -397,7 +397,7 @@ void Hotkey(Toggle& toggle, float rightX, float centreY)
         g.list.mode = &toggle;
     }
 
-    const ImU32 color = listening ? kAccent : (hovered ? kHover : (toggle.key ? kText : kDim));
+    const ImU32 color = listening ? Accent() : (hovered ? kHover : (toggle.key ? kText : kDim));
     Text(x, centreY, color, text.c_str());
 }
 
@@ -481,7 +481,7 @@ void Slider(const char* id, const char* label, float x, float labelY, float widt
     const float fill = Saturate((value - minimum) / (maximum - minimum));
     g.draw->AddRectFilled(a, b, kTrack);
     Border(g.draw, a, b, kDark);
-    g.draw->AddRectFilled(Offset(a, 1, 1), {a.x + 1 + std::floor((width - 2) * fill), b.y - 1}, kAccent);
+    g.draw->AddRectFilled(Offset(a, 1, 1), {a.x + 1 + std::floor((width - 2) * fill), b.y - 1}, Accent());
 }
 
 bool Button(const char* id, const char* label, float x, float y, float width)
@@ -501,11 +501,11 @@ bool Button(const char* id, const char* label, float x, float y, float width)
     if (!held)
         g.draw->AddRectFilled(Offset(a, 1, 1), {b.x - 1, a.y + 2}, IM_COL32(255, 255, 255, 14));
     Border(g.draw, a, b, kDark);
-    Border(g.draw, a, b, hovered || held ? kAccent : kLight, 1);
+    Border(g.draw, a, b, hovered || held ? Accent() : kLight, 1);
     Border(g.draw, a, b, kOutline, 2);
 
     const float textX = x + std::floor((width - ImGui::CalcTextSize(label).x) * 0.5f);
-    Text(textX, y + kHeight * 0.5f + (held ? 1.0f : 0.0f), held ? kAccent : (hovered ? kHover : kText), label);
+    Text(textX, y + kHeight * 0.5f + (held ? 1.0f : 0.0f), held ? Accent() : (hovered ? kHover : kText), label);
     return pressed;
 }
 
@@ -549,7 +549,7 @@ bool Combo(const char* id, const char* label, float x, float labelY, float width
     const float arrowX = b.x - 9, arrowY = a.y + 5;
     for (int row = 0; row < 3; ++row) {
         g.draw->AddRectFilled({arrowX - 2 + row, arrowY + row}, {arrowX + 3 - row, arrowY + row + 1},
-                              open ? kAccent : kText);
+                              open ? Accent() : kText);
     }
     return changed;
 }

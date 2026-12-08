@@ -19,6 +19,8 @@ using ActorStepFn = void(void* manager, const void* time);
 using AnimateFn = void(std::uintptr_t morphemeEntity, const void* time);
 using SetPerceptibleFn = void(std::uintptr_t record, bool perceptible);
 using AddSoundFn = bool(void* sensor, void* event, bool assignId);
+using AccidentKillFn = void(std::uintptr_t actor, std::uint64_t* item, std::uint64_t* setpiece, int damageEvent,
+                            int unused);
 
 PlayerEntity g_playerEntity = nullptr;
 
@@ -35,6 +37,7 @@ alignas(16) const unsigned char kNoTime[0x40] = {};
 std::shared_mutex g_mutex;
 std::vector<std::uintptr_t> g_animations;
 std::vector<std::uintptr_t> g_bodies;
+std::vector<std::uintptr_t> g_victims; // waiting for the game's update thread
 
 bool Frozen()
 {
@@ -112,11 +115,30 @@ void UpdatePerception()
     }
 }
 
+// Runs on the game's update thread, as the game's own scripted deaths do.
+void KillVictims()
+{
+    std::vector<std::uintptr_t> victims;
+    {
+        std::unique_lock lock(g_mutex);
+        victims.swap(g_victims);
+    }
+    const auto kill = reinterpret_cast<AccidentKillFn*>(entity::ModuleBase() + offsets::kAccidentKillRva);
+    for (const std::uintptr_t actor : victims) {
+        std::uint64_t item[2] = {};
+        std::uint64_t setpiece = 0;
+        kill(actor, item, &setpiece, 0, 0);
+        logger::Write("accident kill: %llX now has %.0f hit points", static_cast<unsigned long long>(actor),
+                      memory::ReadOr<float>(actor + offsets::actor::kHitPoints));
+    }
+}
+
 // What actors see, hear and remember. Never skipped: hits on actors are processed here too,
 // so without it nobody can be hurt. It is only a per-frame spot on the game's update thread.
 void HookedKnowledge(void* manager, const void* time)
 {
     UpdatePerception();
+    KillVictims();
     g_originalKnowledge(manager, time);
 }
 
@@ -189,6 +211,12 @@ void Update(const std::vector<std::uintptr_t>& actors, std::vector<std::uintptr_
     std::unique_lock lock(g_mutex);
     g_animations.swap(animations);
     g_bodies.swap(bodies);
+}
+
+void KillByAccident(std::vector<std::uintptr_t> actors)
+{
+    std::unique_lock lock(g_mutex);
+    g_victims = std::move(actors);
 }
 
 } // namespace bots

@@ -277,6 +277,21 @@ bool TeleportTo(const Actor& actor)
     return true;
 }
 
+int KillTargets()
+{
+    std::vector<std::uintptr_t> victims;
+    for (const Actor& actor : ReadActors()) {
+        // An unconscious target still counts: it has hit points left.
+        if (actor.isTarget && ReadOr<float>(actor.address + offsets::actor::kHitPoints) > 0.0f) {
+            victims.push_back(actor.address);
+            logger::Write("accident kill: %s", actor.name.c_str());
+        }
+    }
+    const int count = static_cast<int>(victims.size());
+    bots::KillByAccident(std::move(victims));
+    return count;
+}
+
 std::string Status()
 {
     if (!IsKnownBuild())

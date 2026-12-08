@@ -60,6 +60,9 @@ bool WorldToScreen(const Vec3& world, float screenWidth, float screenHeight, flo
 // Moves the player to the actor. False if the player or actor cannot be found.
 bool TeleportTo(const Actor& actor);
 
+// Kills every living target as an accident. Returns how many there were.
+int KillTargets();
+
 // One line describing what is currently being read, for the Debug tab.
 std::string Status();
 
