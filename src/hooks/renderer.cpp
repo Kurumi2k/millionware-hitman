@@ -5,6 +5,7 @@
 #include "features/esp.hpp"
 #include "features/speedhack.hpp"
 #include "game/game.hpp"
+#include "hooks/draws.hpp"
 #include "hooks/hook.hpp"
 #include "hooks/input.hpp"
 #include "ui/menu.hpp"
@@ -197,6 +198,7 @@ HRESULT STDMETHODCALLTYPE HookedPresent(IDXGISwapChain* swapChain, UINT interval
         g_ready = Setup(swapChain);
 
     speedhack::Update();
+    draws::OnPresent();
 
     if (g_ready && swapChain == g_swapChain && (g_target || CreateTarget(swapChain)))
         DrawFrame();
@@ -263,7 +265,7 @@ bool Install()
                         g_originalSetCursorPos) &&
            hook::Create("ClipCursor", reinterpret_cast<void*>(&ClipCursor), &HookedClipCursor,
                         g_originalClipCursor) &&
-           input::Install([] { return g_menuOpen.load(); });
+           input::Install([] { return g_menuOpen.load(); }) && draws::Install();
 }
 
 bool UnloadRequested()
