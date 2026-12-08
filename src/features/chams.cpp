@@ -173,6 +173,14 @@ void Paint(ID3D11DeviceContext* context, void (*draw)(void*), void* arguments)
     if (!meshes::DrawingSkinned() || (!enabled[kHidden] && !enabled[kVisible]))
         return;
 
+    const meshes::Owner owner = meshes::DrawingOwner();
+    if (owner == meshes::kPlayer) {
+        if (!g_settings.visuals.chamsLocal.IsOn())
+            return;
+    } else if (g_settings.visuals.targetsOnly.IsOn() && owner != meshes::kTarget) {
+        return;
+    }
+
     ID3D11RenderTargetView* targets[D3D11_SIMULTANEOUS_RENDER_TARGET_COUNT] = {};
     ID3D11DepthStencilView* depth = nullptr;
     context->OMGetRenderTargets(D3D11_SIMULTANEOUS_RENDER_TARGET_COUNT, targets, &depth);
@@ -268,6 +276,9 @@ void Composite()
         } else if (frames == 300) {
             logger::Write("chams: last frame %u mesh draws, %u skinned; %u painted in 300 frames", counts.all,
                           counts.skinned, g_painted);
+            logger::Write("chams: owners unknown %u, player %u, target %u, other %u; closest to player %.2f m",
+                          counts.owners[meshes::kUnknown], counts.owners[meshes::kPlayer],
+                          counts.owners[meshes::kTarget], counts.owners[meshes::kOther], counts.closestToPlayer);
         }
     }
 

@@ -109,6 +109,7 @@ void VisualsTab()
     const bool chams = game::IsSupported(Feature::Chams);
     RightRow(253, "Visible", visuals.chamsVisible, chams, &visuals.chamsVisibleColor);
     RightRow(268, "Behind walls", visuals.chamsHidden, chams, &visuals.chamsHiddenColor);
+    RightRow(283, "Local player", visuals.chamsLocal, chams);
 }
 
 void TeleportBox()
@@ -146,7 +147,6 @@ void MiscTab()
 
     LeftRow(0, "Speedhack", misc.speedhack);
     widgets::Slider("##speed", "Speed", 45, 101, 136, misc.speed, 0.1f, 10.0f);
-    Row("Airwalk", kLeftX, kLeftEdge, 134, misc.airwalk, game::IsSupported(Feature::Airwalk));
 
     RightRow(86, "Super stealth", misc.superStealth, game::IsSupported(Feature::SuperStealth));
     RightRow(101, "Freeze bots", misc.freezeBots, game::IsSupported(Feature::FreezeBots));

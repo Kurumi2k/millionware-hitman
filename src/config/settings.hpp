@@ -22,6 +22,7 @@ struct Settings {
         int healthPosition = 0; // left, right, bottom
         Toggle chamsVisible;
         Toggle chamsHidden;
+        Toggle chamsLocal; // paint the player's own character too
         float boxColor[4] = {1.0f, 1.0f, 1.0f, 1.0f};
         float targetColor[4] = {1.0f, 0.25f, 0.25f, 1.0f};
         float chamsVisibleColor[4] = {0.2f, 1.0f, 0.3f, 1.0f};
@@ -29,7 +30,6 @@ struct Settings {
     } visuals;
 
     struct Misc {
-        Toggle airwalk;
         Toggle speedhack;
         float speed = 2.0f;
         Toggle superStealth;
@@ -56,12 +56,12 @@ struct Settings {
         visit("visuals.health_position", visuals.healthPosition);
         visit("visuals.chams_visible", visuals.chamsVisible);
         visit("visuals.chams_hidden", visuals.chamsHidden);
+        visit("visuals.chams_local", visuals.chamsLocal);
         visit("visuals.box_color", visuals.boxColor);
         visit("visuals.target_color", visuals.targetColor);
         visit("visuals.chams_visible_color", visuals.chamsVisibleColor);
         visit("visuals.chams_hidden_color", visuals.chamsHiddenColor);
 
-        visit("misc.airwalk", misc.airwalk);
         visit("misc.speedhack", misc.speedhack);
         visit("misc.speed", misc.speed);
         visit("misc.super_stealth", misc.superStealth);

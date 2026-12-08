@@ -194,7 +194,19 @@ void Update()
             standing.push_back(ref.actor);
     }
     bots::Update(standing, std::move(bodies));
-}
+
+    std::vector<meshes::Character> characters;
+    Vec3 position;
+    if (const std::uintptr_t player = PlayerEntity(); player && ReadPosition(player, position))
+        characters.push_back({position, meshes::kPlayer});
+    for (const ActorRef& ref : ActiveActors()) {
+        if (!ReadPosition(ref.entity, position))
+            continue;
+        const bool target =
+            (ReadOr<std::uint8_t>(ref.actor + offsets::actor::kRoleFlags) & offsets::actor::kContractTarget) != 0;
+        characters.push_back({position, target ? meshes::kTarget : meshes::kOther});
+    }
+    meshes::SetCharacters(std::move(characters));}
 
 void Shutdown()
 {

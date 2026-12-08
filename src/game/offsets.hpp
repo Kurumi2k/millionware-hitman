@@ -56,6 +56,14 @@ constexpr std::size_t kEntryStrides = 0x19;             // table entry: one byte
 // Meshes that bend with a skeleton have bone weights as their second stream. Props that are
 // only attached to bones, such as chandeliers, use the same class without it.
 constexpr std::uint8_t kWeightStreamStride = 12;
+
+// Writes the shader constants of the mesh about to be drawn. Its fourth argument identifies the
+// mesh's transform: an index into a table of 64-byte records holding the world position.
+constexpr std::uintptr_t kFillInstanceRva = 0x10DF1C0;
+constexpr std::size_t kTransformIndex = 0x1C;               // int
+constexpr std::uintptr_t kTransformTablePointerRva = 0x2C2D3B0;
+constexpr std::size_t kTransformRecordSize = 64;
+constexpr std::size_t kTransformPosition = 0x18;            // float[3]
 constexpr std::uintptr_t kSkinnedVtableRva = 0x1917C90; // ZRenderPrimitiveMeshBone
 } // namespace mesh
 

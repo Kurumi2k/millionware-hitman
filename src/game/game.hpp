@@ -16,7 +16,6 @@ enum class Feature {
     NoSpread,
     NoRecoil,
     Chams,
-    Airwalk,
     SuperStealth,
     Teleport,
     FreezeBots,
@@ -31,9 +30,8 @@ struct Vec3 {
 };
 
 enum ActorFlag : std::uint32_t {
-    kArmed = 1 << 0,    // not detected yet
-    kEnforcer = 1 << 1, // has outfits they can see through
-    kDown = 1 << 2,     // dead or unconscious
+    kEnforcer = 1 << 0, // has outfits they can see through
+    kDown = 1 << 1,     // dead or unconscious
 };
 
 struct Actor {

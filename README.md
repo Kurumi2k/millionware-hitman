@@ -29,15 +29,14 @@ next to the DLL.
 | Speedhack | working (scales the Windows clocks) |
 | Box ESP with names | working |
 | Health bar, targets-only ESP | working |
-| Flags (target, enforcer, down) | working; armed not detected yet |
+| Flags (target, enforcer, down) | working |
 | Teleport to target | working |
-| Chams (visible, behind walls) | working; prop filter needs testing, own character is painted too |
+| Chams (visible, behind walls) | working; targets-only and excluding your own character need testing |
 | Infinite ammo (all firearms you hold) | working |
 | Auto pistol (any single shot firearm) | working |
 | No spread, no recoil (all firearms you hold) | working |
 | Freeze bots, no bot action | working |
 | Super stealth | working, except that NPCs still notice and wake unconscious bodies |
-| Airwalk | not implemented |
 
 ## Layout
 
