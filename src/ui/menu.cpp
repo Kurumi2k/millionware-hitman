@@ -3,7 +3,6 @@
 #include "config/config.hpp"
 #include "config/settings.hpp"
 #include "game/game.hpp"
-#include "hooks/draws.hpp"
 #include "ui/theme.hpp"
 #include "ui/widgets.hpp"
 
@@ -229,12 +228,10 @@ void DebugBox()
         start = end + 1;
     }
 
-    if (widgets::Button("##dumpactors", "Dump actors", kRightX, 150, kControlWidth))
+    if (widgets::Button("##dumpactors", "Dump actors", kRightX, 160, kControlWidth))
         game::DumpActors();
-    if (widgets::Button("##dumpweapons", "Dump weapons", kRightX, 176, kControlWidth))
+    if (widgets::Button("##dumpweapons", "Dump weapons", kRightX, 186, kControlWidth))
         game::DumpWeapons();
-    if (widgets::Button("##dumpdraws", "Dump draws", kRightX, 202, kControlWidth))
-        draws::RequestDump();
 }
 
 void SettingsTab()

@@ -46,6 +46,14 @@ constexpr std::uintptr_t kSetPerceptibleRva = 0x1E2910;
 constexpr std::uintptr_t kAddSoundRva = 0x515230;
 } // namespace perception
 
+// The loaded mesh table, and the two functions that draw one of its entries.
+namespace mesh {
+constexpr std::uintptr_t kDrawRva = 0x11CDE10;
+constexpr std::uintptr_t kDrawInstancedRva = 0x11CDEB0;
+constexpr std::size_t kEntryMesh = 0x90;                // table entry: ZRenderPrimitiveMesh*
+constexpr std::uintptr_t kSkinnedVtableRva = 0x1917C90; // ZRenderPrimitiveMeshBone
+} // namespace mesh
+
 namespace actor {
 constexpr std::size_t kAnimation = 0x88;       // IMorphemeEntity*
 constexpr std::size_t kName = 0x478;           // ZString

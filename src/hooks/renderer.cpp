@@ -2,6 +2,7 @@
 
 #include "config/settings.hpp"
 #include "core/log.hpp"
+#include "features/chams.hpp"
 #include "features/esp.hpp"
 #include "features/speedhack.hpp"
 #include "game/game.hpp"
@@ -170,6 +171,7 @@ void DrawFrame()
     ImGui::NewFrame();
     UpdateHotkeys();
     game::Update();
+    chams::Composite();
     esp::Draw();
     if (menuOpen)
         menu::Draw();
@@ -184,6 +186,7 @@ void DrawFrame()
 
     g_context->OMSetRenderTargets(1, &g_target, nullptr);
     ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
+    chams::Clear(g_context);
     g_context->OMSetRenderTargets(1, &previousTarget, previousDepth);
 
     if (previousTarget)
@@ -198,7 +201,6 @@ HRESULT STDMETHODCALLTYPE HookedPresent(IDXGISwapChain* swapChain, UINT interval
         g_ready = Setup(swapChain);
 
     speedhack::Update();
-    draws::OnPresent();
 
     if (g_ready && swapChain == g_swapChain && (g_target || CreateTarget(swapChain)))
         DrawFrame();
@@ -287,6 +289,7 @@ void Release()
     ImGui_ImplWin32_Shutdown();
     ImGui::DestroyContext();
     watermark::Shutdown();
+    chams::Release();
     ReleaseTarget();
     g_context->Release();
     g_device->Release();

@@ -7,6 +7,7 @@
 #include "game/camera.hpp"
 #include "game/entity.hpp"
 #include "game/instance_finder.hpp"
+#include "game/meshes.hpp"
 #include "game/offsets.hpp"
 #include "game/rtti.hpp"
 #include "game/weapons.hpp"
@@ -149,7 +150,7 @@ std::uintptr_t PlayerEntity()
 
 bool Install()
 {
-    return !IsKnownBuild() || (weapons::Install(&PlayerEntity) && bots::Install(&PlayerEntity));
+    return !IsKnownBuild() || (weapons::Install(&PlayerEntity) && bots::Install(&PlayerEntity) && meshes::Install());
 }
 
 bool IsSupported(Feature feature)
@@ -167,6 +168,7 @@ bool IsSupported(Feature feature)
     case Feature::Health:
     case Feature::Flags:
     case Feature::Teleport:
+    case Feature::Chams:
         return IsKnownBuild();
     default:
         return false;
