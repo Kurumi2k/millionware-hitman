@@ -3,17 +3,19 @@
 #include <cstdint>
 
 // HITMAN 2 version 2.72.0.0, DirectX 11 executable (Retail\HITMAN2.exe).
-// Found by static analysis; "RVA" values are relative to the exe's load address.
+// "Rva" values are relative to the exe's load address.
 namespace offsets {
 
-// Static objects in the exe
+// Static objects and functions in the exe
 constexpr std::uintptr_t kActorManagerRva = 0x23CE200;  // ZActorManager instance
 constexpr std::uintptr_t kSpatialTypeIdRva = 0x210D5A8; // type id of ZSpatialEntity
+constexpr std::uintptr_t kHitmanTypeIdRva = 0x210D5D8;  // type id of ZHitman5
+constexpr std::uintptr_t kSetTransformRva = 0xE9BB80;   // void(ZSpatialEntity*, const float[12], bool notify)
 
 namespace actorManager {
-constexpr std::size_t kAllSlots = 0x8;          // ActorRef[500]
-constexpr std::size_t kActiveActors = 0x1F68;   // ActorRef[500]
-constexpr std::size_t kActiveCount = 0x3EA8;    // uint32
+constexpr std::size_t kAllSlots = 0x8;        // ActorRef[500]
+constexpr std::size_t kActiveActors = 0x1F68; // ActorRef[500]
+constexpr std::size_t kActiveCount = 0x3EA8;  // uint32
 constexpr std::size_t kCapacity = 500;
 } // namespace actorManager
 
@@ -22,9 +24,14 @@ constexpr std::size_t kInterfaces = 0x20; // array of { type id, offset from ent
 }
 
 namespace actor {
-constexpr std::size_t kName = 0x478;      // ZString
-constexpr std::size_t kGroup = 0x488;     // m_eActorGroup
-constexpr std::size_t kHealthData = 0x1110; // pointer; ints at +0x78/+0x7C, meaning unconfirmed
+constexpr std::size_t kName = 0x478;           // ZString
+constexpr std::size_t kEnforcedOutfits = 0x460; // m_aEnforcedOutfits { begin, end, capacity }
+constexpr std::size_t kGroup = 0x488;          // m_eActorGroup
+constexpr std::size_t kHitPoints = 0xFF8;      // float, 0..100
+constexpr std::size_t kRoleFlags = 0x10DA;     // byte
+constexpr std::uint8_t kContractTarget = 1 << 0;
+constexpr std::size_t kStateFlags = 0x10DB;    // byte
+constexpr std::uint8_t kSpare = 1 << 0;        // set on the unused "John/Jane Doe" actors
 constexpr std::size_t kSize = 0x13A0;
 } // namespace actor
 

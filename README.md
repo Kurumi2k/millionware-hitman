@@ -25,11 +25,13 @@ Locally (Visual Studio with the C++ workload):
 | --- | --- |
 | Overlay, menu, configs | written |
 | Speedhack | working (scales the Windows clocks) |
-| Box ESP with names | written, needs in-game testing |
-| Health bar / flags / targets-only ESP | preview only: fields not identified yet |
+| Box ESP with names | working |
+| Health bar, targets-only ESP | written, needs in-game testing |
+| Flags (target, enforcer, down) | written, needs in-game testing; armed not detected yet |
+| Teleport to target | written, needs in-game testing |
 | Chams | not implemented |
 | Infinite ammo, auto pistol, no spread, no recoil | not implemented |
-| Airwalk, super stealth, teleport, freeze bots, no bot action | not implemented |
+| Airwalk, super stealth, freeze bots, no bot action | not implemented |
 
 ## Layout
 

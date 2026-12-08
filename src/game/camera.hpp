@@ -1,7 +1,7 @@
 #pragma once
 #include <cstdint>
 
-// Finds the main gameplay camera and projects world positions with it.
+// Finds the main gameplay camera and reads its view.
 namespace camera {
 
 struct View {
@@ -13,8 +13,8 @@ struct View {
     float nearZ;
 };
 
-// Call once per frame. When `wanted` and no camera is known, searches for one in the background.
-void Update(bool wanted);
+// Call once per frame.
+void Update(bool inMission);
 
 // False if there is no valid camera right now.
 bool Get(View& out);
@@ -22,7 +22,7 @@ bool Get(View& out);
 // Address of the camera in use, or 0.
 std::uintptr_t Address();
 
-// Waits for a running search. Call before the DLL unloads.
+// Call before the DLL unloads.
 void Shutdown();
 
 } // namespace camera

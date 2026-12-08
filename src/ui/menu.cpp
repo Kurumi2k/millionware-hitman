@@ -47,14 +47,11 @@ void VisualsTab()
 {
     Settings::Visuals& visuals = g_settings.visuals;
 
-    // Health bar and flags stay clickable so the preview can show them.
     ImGui::Checkbox("Box ESP", &visuals.boxEsp);
     ImGui::Checkbox("Health bar ESP", &visuals.healthBar);
     ImGui::Checkbox("Flags", &visuals.flags);
     Toggle("Targets only", visuals.targetsOnly, Feature::Targets);
     ImGui::Checkbox("Preview with fake actors", &visuals.preview);
-    if (!game::IsSupported(Feature::Health) || !game::IsSupported(Feature::Flags))
-        ImGui::TextDisabled("Real actors have no health bar or flags yet.");
     ColorSetting("Box colour", visuals.boxColor);
     ColorSetting("Target colour", visuals.targetColor);
 
@@ -68,6 +65,7 @@ void VisualsTab()
 void TeleportSection()
 {
     static std::uintptr_t selected = 0;
+    static bool failed = false;
 
     std::vector<game::Actor> targets = game::ReadActors();
     std::erase_if(targets, [](const game::Actor& actor) { return !actor.isTarget; });
@@ -86,11 +84,11 @@ void TeleportSection()
     }
     ImGui::BeginDisabled(current == targets.end());
     if (ImGui::Button("Teleport to target"))
-        game::TeleportTo(*current);
+        failed = !game::TeleportTo(*current);
     ImGui::EndDisabled();
     ImGui::EndDisabled();
-    if (!game::IsSupported(Feature::Teleport))
-        ImGui::TextDisabled("Teleport is not implemented.");
+    if (failed)
+        ImGui::TextDisabled("Player not found yet, try again in a few seconds.");
 }
 
 void MiscTab()

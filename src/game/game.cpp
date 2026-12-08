@@ -3,6 +3,8 @@
 #include "core/log.hpp"
 #include "core/memory.hpp"
 #include "game/camera.hpp"
+#include "game/entity.hpp"
+#include "game/instance_finder.hpp"
 #include "game/offsets.hpp"
 #include "game/rtti.hpp"
 
@@ -24,15 +26,13 @@ struct ActorRef {
     std::uintptr_t actor;
 };
 
-std::uintptr_t Base()
-{
-    static const auto base = reinterpret_cast<std::uintptr_t>(GetModuleHandleW(nullptr));
-    return base;
-}
+InstanceFinder g_player("ZHitman5", [](std::uintptr_t address) {
+    return entity::QueryInterface(entity::Of(address), offsets::kHitmanTypeIdRva) == address;
+});
 
 std::uintptr_t ActorManager()
 {
-    return Base() + offsets::kActorManagerRva;
+    return entity::ModuleBase() + offsets::kActorManagerRva;
 }
 
 // True only on the executable the offsets were taken from.
@@ -47,27 +47,6 @@ bool IsKnownBuild()
     return known;
 }
 
-// The engine's own interface lookup: find a component of `entity` by type id.
-std::uintptr_t QueryInterface(std::uintptr_t entity, std::uintptr_t typeId)
-{
-    const auto type = ReadOr<std::uintptr_t>(entity);
-    const auto array = ReadOr<std::uintptr_t>(type + offsets::entityType::kInterfaces);
-    if (!array)
-        return 0;
-
-    // { begin, end, capacity }; bit 62 of the third word marks storage held inline.
-    const auto marker = ReadOr<std::uint64_t>(array + 0x10);
-    const bool isInline = (marker >> 62) & 1;
-    const std::uintptr_t begin = isInline ? array : ReadOr<std::uintptr_t>(array);
-    const std::uint64_t count = isInline ? (marker & 0xFF) : (ReadOr<std::uintptr_t>(array + 8) - begin) / 16;
-
-    for (std::uint64_t i = 0; i < std::min<std::uint64_t>(count, 256); ++i) {
-        if (ReadOr<std::uintptr_t>(begin + i * 16) == typeId)
-            return entity + ReadOr<std::int64_t>(begin + i * 16 + 8);
-    }
-    return 0;
-}
-
 // ZString: { length and flag bits, const char* }
 std::string ReadString(std::uintptr_t address)
 {
@@ -78,6 +57,15 @@ std::string ReadString(std::uintptr_t address)
     if (!size || !chars || !memory::ReadBytes(chars, buffer, size))
         return {};
     return std::string(buffer, size);
+}
+
+// Whether an engine array { begin, end, capacity } holds anything.
+bool HasElements(std::uintptr_t array)
+{
+    const auto marker = ReadOr<std::uint64_t>(array + 0x10);
+    if ((marker >> 62) & 1)
+        return (marker & 0xFF) != 0;
+    return ReadOr<std::uintptr_t>(array + 8) > ReadOr<std::uintptr_t>(array);
 }
 
 std::vector<ActorRef> ActiveActors()
@@ -99,17 +87,59 @@ std::vector<ActorRef> ActiveActors()
     return actors;
 }
 
-bool ReadPosition(std::uintptr_t entity, Vec3& out)
+bool ReadPosition(std::uintptr_t actorEntity, Vec3& out)
 {
-    const std::uintptr_t spatial = QueryInterface(entity, Base() + offsets::kSpatialTypeIdRva);
+    const std::uintptr_t spatial = entity::Spatial(actorEntity);
     return spatial && Read(spatial + offsets::spatial::kWorldMatrix + 9 * sizeof(float), out);
+}
+
+bool ReadActor(const ActorRef& ref, Actor& actor)
+{
+    namespace field = offsets::actor;
+
+    if (ReadOr<std::uint8_t>(ref.actor + field::kStateFlags) & field::kSpare)
+        return false;
+    if (!ReadPosition(ref.entity, actor.feet))
+        return false;
+
+    actor.address = ref.actor;
+    actor.head = {actor.feet.x, actor.feet.y, actor.feet.z + kActorHeight};
+    actor.name = ReadString(ref.actor + field::kName);
+    actor.isTarget = (ReadOr<std::uint8_t>(ref.actor + field::kRoleFlags) & field::kContractTarget) != 0;
+
+    float hitPoints = 0;
+    if (Read(ref.actor + field::kHitPoints, hitPoints)) {
+        actor.health = std::clamp(hitPoints / 100.0f, 0.0f, 1.0f);
+        if (hitPoints <= 0.0f)
+            actor.flags |= kDown;
+    }
+    if (HasElements(ref.actor + field::kEnforcedOutfits))
+        actor.flags |= kEnforcer;
+    return true;
+}
+
+// Moves a ZSpatialEntity through the game's own setter, so dependent state is updated too.
+void SetTransform(std::uintptr_t spatial, const float (&matrix)[12])
+{
+    using SetTransformFn = void (*)(std::uintptr_t, const float*, bool);
+    const auto set = reinterpret_cast<SetTransformFn>(entity::ModuleBase() + offsets::kSetTransformRva);
+    set(spatial, matrix, true);
 }
 
 } // namespace
 
 bool IsSupported(Feature feature)
 {
-    return feature == Feature::Actors && IsKnownBuild();
+    switch (feature) {
+    case Feature::Actors:
+    case Feature::Targets:
+    case Feature::Health:
+    case Feature::Flags:
+    case Feature::Teleport:
+        return IsKnownBuild();
+    default:
+        return false;
+    }
 }
 
 void Update()
@@ -117,11 +147,13 @@ void Update()
     const bool inMission =
         IsKnownBuild() && ReadOr<std::uint32_t>(ActorManager() + offsets::actorManager::kActiveCount) > 0;
     camera::Update(inMission);
+    g_player.Update(inMission);
 }
 
 void Shutdown()
 {
     camera::Shutdown();
+    g_player.Shutdown();
 }
 
 std::vector<Actor> ReadActors()
@@ -129,12 +161,8 @@ std::vector<Actor> ReadActors()
     std::vector<Actor> actors;
     for (const ActorRef& ref : ActiveActors()) {
         Actor actor;
-        actor.address = ref.actor;
-        if (!ReadPosition(ref.entity, actor.feet))
-            continue;
-        actor.head = {actor.feet.x, actor.feet.y, actor.feet.z + kActorHeight};
-        actor.name = ReadString(ref.actor + offsets::actor::kName);
-        actors.push_back(std::move(actor));
+        if (ReadActor(ref, actor))
+            actors.push_back(std::move(actor));
     }
     return actors;
 }
@@ -162,9 +190,32 @@ bool WorldToScreen(const Vec3& world, float screenWidth, float screenHeight, flo
     return true;
 }
 
-bool TeleportTo(const Actor&)
+bool TeleportTo(const Actor& actor)
 {
-    return false;
+    const std::uintptr_t player = g_player.Get();
+    if (!player)
+        return false;
+
+    // Look the actor up again: the list may have changed since the menu showed it.
+    const std::vector<ActorRef> actors = ActiveActors();
+    const auto target = std::find_if(actors.begin(), actors.end(),
+                                     [&actor](const ActorRef& ref) { return ref.actor == actor.address; });
+    Vec3 destination;
+    if (target == actors.end() || !ReadPosition(target->entity, destination))
+        return false;
+
+    const std::uintptr_t spatial = entity::Spatial(entity::Of(player));
+    float matrix[12];
+    if (!spatial || !Read(spatial + offsets::spatial::kWorldMatrix, matrix))
+        return false;
+
+    // Keep the player's rotation, replace the position.
+    matrix[9] = destination.x;
+    matrix[10] = destination.y;
+    matrix[11] = destination.z;
+    SetTransform(spatial, matrix);
+    logger::Write("teleported to %s", actor.name.c_str());
+    return true;
 }
 
 std::string Status()
@@ -175,8 +226,9 @@ std::string Status()
     camera::View view{};
     const bool haveCamera = camera::Get(view);
     char text[256];
-    std::snprintf(text, sizeof(text), "active actors: %u\ncamera: %llX\nfov %.1f  pos %.1f %.1f %.1f",
+    std::snprintf(text, sizeof(text), "active actors: %u\nplayer: %llX\ncamera: %llX\nfov %.1f  pos %.1f %.1f %.1f",
                   ReadOr<std::uint32_t>(ActorManager() + offsets::actorManager::kActiveCount),
+                  static_cast<unsigned long long>(g_player.Get()),
                   static_cast<unsigned long long>(haveCamera ? camera::Address() : 0), view.fovYDeg,
                   view.position[0], view.position[1], view.position[2]);
     return text;
@@ -201,14 +253,12 @@ void DumpActors()
         const ActorRef& ref = actors[i];
         Vec3 position;
         const bool havePosition = ReadPosition(ref.entity, position);
-        const auto health = ReadOr<std::uintptr_t>(ref.actor + offsets::actor::kHealthData);
 
-        logger::Write("actor %zu \"%s\" %llX group %d pos %d %.2f %.2f %.2f hp %d %d", i,
+        logger::Write("actor %zu \"%s\" %llX group %d pos %d %.2f %.2f %.2f hp %.2f", i,
                       ReadString(ref.actor + offsets::actor::kName).c_str(),
                       static_cast<unsigned long long>(ref.actor),
                       ReadOr<int>(ref.actor + offsets::actor::kGroup), havePosition ? 1 : 0, position.x,
-                      position.y, position.z, health ? ReadOr<int>(health + 0x78) : -1,
-                      health ? ReadOr<int>(health + 0x7C) : -1);
+                      position.y, position.z, ReadOr<float>(ref.actor + offsets::actor::kHitPoints));
 
         std::vector<std::uint8_t> bytes(offsets::actor::kSize);
         if (!memory::ReadBytes(ref.actor, bytes.data(), bytes.size()))

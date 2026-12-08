@@ -47,7 +47,9 @@ add_library(Hitman2Trainer SHARED
     src/features/esp.cpp
     src/features/speedhack.cpp
     src/game/camera.cpp
+    src/game/entity.cpp
     src/game/game.cpp
+    src/game/instance_finder.cpp
     src/game/rtti.cpp
     src/hooks/hook.cpp
     src/hooks/renderer.cpp

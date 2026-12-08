@@ -53,10 +53,8 @@ void DrawActor(const game::Actor& actor, ImVec2 head, ImVec2 feet)
             line("ARMED");
         if (actor.flags & game::kEnforcer)
             line("ENFORCER");
-        if (actor.flags & game::kGuard)
-            line("GUARD");
-        if (actor.flags & game::kAlerted)
-            line("ALERTED");
+        if (actor.flags & game::kDown)
+            line("DOWN");
     }
 
     if (!actor.name.empty()) {
@@ -73,7 +71,7 @@ void DrawPreview()
     game::Actor guard;
     guard.name = "Preview guard";
     guard.health = 0.65f;
-    guard.flags = game::kArmed | game::kGuard;
+    guard.flags = game::kArmed | game::kEnforcer;
 
     game::Actor target;
     target.name = "Preview target";
