@@ -6,6 +6,8 @@
 #include "game/offsets.hpp"
 #include "hooks/hook.hpp"
 
+#include <cmath>
+
 namespace weapons {
 namespace {
 
@@ -14,12 +16,23 @@ using GetMagazineFn = int(std::uintptr_t firearm);
 using SetMagazineFn = void(std::uintptr_t firearm, int bullets);
 using StartFiringFn = bool(std::uintptr_t firearm, float charge, int shots);
 
+// These take the weapon itself.
+using FireRoundFn = bool(std::uintptr_t weapon, bool flag);
+using ShotDirectionFn = float*(std::uintptr_t weapon, float* direction, const float* muzzle,
+                               const float* aimPoint, float bloom);
+
+// Only ever called for the player.
+using PlayerRecoilFn = void(std::uintptr_t hitman, void* item);
+
 constexpr int kUntilReleased = 1 << 30; // releasing the trigger overwrites the shot count
 
 PlayerEntity g_playerEntity = nullptr;
 GetMagazineFn* g_getMagazine = nullptr;
 SetMagazineFn* g_originalSetMagazine = nullptr;
 StartFiringFn* g_originalStartFiring = nullptr;
+FireRoundFn* g_originalFireRound = nullptr;
+ShotDirectionFn* g_originalShotDirection = nullptr;
+PlayerRecoilFn* g_originalPlayerRecoil = nullptr;
 
 bool IsHeldByPlayer(std::uintptr_t firearm)
 {
@@ -62,6 +75,55 @@ bool HookedStartFiring(std::uintptr_t firearm, float charge, int shots)
     return started;
 }
 
+bool NoSpreadFor(std::uintptr_t weapon)
+{
+    return g_settings.weapon.noSpread.IsOn() && IsHeldByPlayer(weapon + offsets::weapon::kFirearmInterface);
+}
+
+// Shotguns scatter their pellets with a pattern object. Without it every projectile of the
+// round follows the shot direction.
+bool HookedFireRound(std::uintptr_t weapon, bool flag)
+{
+    if (!NoSpreadFor(weapon))
+        return g_originalFireRound(weapon, flag);
+
+    auto& pattern = *reinterpret_cast<std::uintptr_t*>(weapon + offsets::weapon::kPelletPattern);
+    const std::uintptr_t saved = pattern;
+    pattern = 0;
+    const bool fired = g_originalFireRound(weapon, flag);
+    pattern = saved;
+
+    *reinterpret_cast<float*>(weapon + offsets::weapon::kBloom) = 0.0f; // keeps the crosshair tight
+    return fired;
+}
+
+// Replaces the randomised direction with the straight line from the muzzle to the aim point.
+float* HookedShotDirection(std::uintptr_t weapon, float* direction, const float* muzzle, const float* aimPoint,
+                           float bloom)
+{
+    float* result = g_originalShotDirection(weapon, direction, muzzle, aimPoint, bloom);
+    if (!NoSpreadFor(weapon))
+        return result;
+
+    const float x = aimPoint[0] - muzzle[0];
+    const float y = aimPoint[1] - muzzle[1];
+    const float z = aimPoint[2] - muzzle[2];
+    const float length = std::sqrt(x * x + y * y + z * z);
+    if (length > 0.0f) {
+        direction[0] = x / length;
+        direction[1] = y / length;
+        direction[2] = z / length;
+        direction[3] = 0.0f;
+    }
+    return result;
+}
+
+void HookedPlayerRecoil(std::uintptr_t hitman, void* item)
+{
+    if (!g_settings.weapon.noRecoil.IsOn())
+        g_originalPlayerRecoil(hitman, item);
+}
+
 } // namespace
 
 bool Install(PlayerEntity playerEntity)
@@ -74,7 +136,13 @@ bool Install(PlayerEntity playerEntity)
                         reinterpret_cast<void*>(base + offsets::weapon::kSetMagazineRva), &HookedSetMagazine,
                         g_originalSetMagazine) &&
            hook::Create("StartFiring", reinterpret_cast<void*>(base + offsets::weapon::kStartFiringRva),
-                        &HookedStartFiring, g_originalStartFiring);
+                        &HookedStartFiring, g_originalStartFiring) &&
+           hook::Create("FireRound", reinterpret_cast<void*>(base + offsets::weapon::kFireRoundRva),
+                        &HookedFireRound, g_originalFireRound) &&
+           hook::Create("ShotDirection", reinterpret_cast<void*>(base + offsets::weapon::kShotDirectionRva),
+                        &HookedShotDirection, g_originalShotDirection) &&
+           hook::Create("PlayerRecoil", reinterpret_cast<void*>(base + offsets::weapon::kPlayerRecoilRva),
+                        &HookedPlayerRecoil, g_originalPlayerRecoil);
 }
 
 } // namespace weapons

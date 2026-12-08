@@ -39,6 +39,15 @@ namespace weapon { // ZHM5ItemWeapon
 constexpr std::uintptr_t kSetMagazineRva = 0x153820; // void(firearm, int bullets)
 constexpr std::uintptr_t kGetMagazineRva = 0x128E30; // int(firearm)
 constexpr std::uintptr_t kStartFiringRva = 0x158750; // bool(firearm, float, int shots)
+// bool(weapon, bool): fires one round, creating every projectile
+constexpr std::uintptr_t kFireRoundRva = 0x126560;
+// float4*(weapon, out direction, muzzle position, aim point, float bloom): the player's and
+// other non-actors' shot direction, including the random spread
+constexpr std::uintptr_t kShotDirectionRva = 0x1209A0;
+// void(ZHitman5*, item ref): camera kick, scope kick and recoil animation for the player's shot
+constexpr std::uintptr_t kPlayerRecoilRva = 0x3AB270;
+constexpr std::size_t kPelletPattern = 0x788;        // object scattering a shot's projectiles, or null
+constexpr std::size_t kBloom = 0x80C;                // float 0..1, grows with each shot
 constexpr std::size_t kFirearmInterface = 0x418;     // the "firearm" those functions take
 constexpr std::size_t kOwner = 0x2C8;                // entity of the character holding it
 constexpr std::size_t kFireMode = 0x7C8;             // int
