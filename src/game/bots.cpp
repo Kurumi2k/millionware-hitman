@@ -41,10 +41,10 @@ bool Passive()
     return Frozen() || g_settings.misc.noBotAction.IsOn();
 }
 
-// What actors see, hear and remember.
+// What actors see, hear and remember. Without it they carry on their routines, oblivious.
 void HookedKnowledge(void* manager, const void* time)
 {
-    if (!Passive())
+    if (!Passive() && !g_settings.misc.superStealth.IsOn())
         g_originalKnowledge(manager, time);
 }
 

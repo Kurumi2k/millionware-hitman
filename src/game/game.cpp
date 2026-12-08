@@ -153,6 +153,7 @@ bool IsSupported(Feature feature)
     case Feature::NoRecoil:
     case Feature::FreezeBots:
     case Feature::NoBotAction:
+    case Feature::SuperStealth:
     case Feature::Actors:
     case Feature::Targets:
     case Feature::Health:

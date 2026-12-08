@@ -2,7 +2,7 @@
 #include <cstdint>
 #include <vector>
 
-// "Freeze bots" and "No bot action".
+// "Freeze bots", "No bot action" and "Super stealth".
 namespace bots {
 
 bool Install();
