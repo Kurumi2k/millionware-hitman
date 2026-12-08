@@ -23,7 +23,18 @@ namespace entityType {
 constexpr std::size_t kInterfaces = 0x20; // array of { type id, offset from entity }
 }
 
+namespace bots {
+// void(ZActorManager*, const SGameUpdateEvent*): per-frame steps of the actor manager
+constexpr std::uintptr_t kKnowledgeUpdateRva = 0x32C400; // senses and memory
+constexpr std::uintptr_t kBehaviourUpdateRva = 0x32CE30; // decisions and routines
+// void(ZMorphemeEntity*, const SGameUpdateEvent*): advances one animated entity
+constexpr std::uintptr_t kAnimateRva = 0xEEECF0;
+constexpr std::size_t kMorphemeInterface = 0x88; // IMorphemeEntity within ZMorphemeEntity
+constexpr std::uintptr_t kMorphemeInterfaceVtableRva = 0x18B8DC8;
+} // namespace bots
+
 namespace actor {
+constexpr std::size_t kAnimation = 0x88;       // IMorphemeEntity*
 constexpr std::size_t kName = 0x478;           // ZString
 constexpr std::size_t kEnforcedOutfits = 0x460; // m_aEnforcedOutfits { begin, end, capacity }
 constexpr std::size_t kGroup = 0x488;          // m_eActorGroup

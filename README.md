@@ -34,8 +34,9 @@ next to the DLL.
 | Chams | not implemented |
 | Infinite ammo (all firearms you hold) | working |
 | Auto pistol (any single shot firearm) | working |
-| No spread, no recoil (all firearms you hold) | written, needs in-game testing |
-| Airwalk, super stealth, freeze bots, no bot action | not implemented |
+| No spread, no recoil (all firearms you hold) | working |
+| Freeze bots, no bot action | written, needs in-game testing |
+| Airwalk, super stealth | not implemented |
 
 ## Layout
 

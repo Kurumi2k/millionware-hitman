@@ -3,6 +3,7 @@
 #include "core/hex.hpp"
 #include "core/log.hpp"
 #include "core/memory.hpp"
+#include "game/bots.hpp"
 #include "game/camera.hpp"
 #include "game/entity.hpp"
 #include "game/instance_finder.hpp"
@@ -140,7 +141,7 @@ std::uintptr_t PlayerEntity()
 
 bool Install()
 {
-    return !IsKnownBuild() || weapons::Install(&PlayerEntity);
+    return !IsKnownBuild() || (weapons::Install(&PlayerEntity) && bots::Install());
 }
 
 bool IsSupported(Feature feature)
@@ -150,6 +151,8 @@ bool IsSupported(Feature feature)
     case Feature::AutoPistol:
     case Feature::NoSpread:
     case Feature::NoRecoil:
+    case Feature::FreezeBots:
+    case Feature::NoBotAction:
     case Feature::Actors:
     case Feature::Targets:
     case Feature::Health:
@@ -167,6 +170,16 @@ void Update()
         IsKnownBuild() && ReadOr<std::uint32_t>(ActorManager() + offsets::actorManager::kActiveCount) > 0;
     camera::Update(inMission);
     g_player.Update(inMission);
+
+    if (!IsKnownBuild())
+        return;
+    // Downed actors are left out so they can still finish falling.
+    std::vector<std::uintptr_t> standing;
+    for (const ActorRef& ref : ActiveActors()) {
+        if (ReadOr<float>(ref.actor + offsets::actor::kHitPoints) > 0.0f)
+            standing.push_back(ref.actor);
+    }
+    bots::Update(standing);
 }
 
 void Shutdown()
