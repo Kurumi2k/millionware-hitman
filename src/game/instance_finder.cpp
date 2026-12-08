@@ -47,6 +47,9 @@ bool InstanceFinder::IsValid(std::uintptr_t address) const
 
 void InstanceFinder::Search()
 {
+    // A whole memory scan: let the game's own threads go first.
+    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
+
     vtable_ = rtti::FindVTable(className_);
     for (const std::uintptr_t candidate : rtti::FindInstances(vtable_, 64)) {
         if (!IsValid(candidate))

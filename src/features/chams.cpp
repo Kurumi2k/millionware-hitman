@@ -12,6 +12,7 @@
 #include <cmath>
 #include <cstring>
 #include <mutex>
+#include <unordered_map>
 
 namespace chams {
 namespace {
@@ -43,7 +44,8 @@ UINT g_height = 0;
 float g_usedWidth = 1.0f; // part of the layers the game's viewport covers
 float g_usedHeight = 1.0f;
 bool g_failed = false;
-unsigned g_painted = 0;
+// Depth states made from the game's own, so each is created only once.
+std::unordered_map<ID3D11DepthStencilState*, ID3D11DepthStencilState*> g_visibleStates;
 
 template <class T>
 void Drop(T*& object)
@@ -136,9 +138,13 @@ bool SceneSize(ID3D11DepthStencilView* depth, UINT& width, UINT& height)
     return true;
 }
 
-// The game's depth test without writing, so only unobstructed pixels pass.
+// The game's depth test without writing, so only unobstructed pixels pass. Call with g_mutex held.
 ID3D11DepthStencilState* VisibleOnly(ID3D11Device* device, ID3D11DepthStencilState* current)
 {
+    const auto found = g_visibleStates.find(current);
+    if (found != g_visibleStates.end())
+        return found->second;
+
     D3D11_DEPTH_STENCIL_DESC description{};
     if (current)
         current->GetDesc(&description);
@@ -155,7 +161,11 @@ ID3D11DepthStencilState* VisibleOnly(ID3D11Device* device, ID3D11DepthStencilSta
     description.BackFace = description.FrontFace;
 
     ID3D11DepthStencilState* state = nullptr;
-    device->CreateDepthStencilState(&description, &state); // identical states are shared
+    if (FAILED(device->CreateDepthStencilState(&description, &state)))
+        return nullptr;
+    if (current)
+        current->AddRef(); // keeps the address from being reused while it is a key
+    g_visibleStates.emplace(current, state);
     return state;
 }
 
@@ -186,13 +196,21 @@ void Paint(ID3D11DeviceContext* context, void (*draw)(void*), void* arguments)
     for (ID3D11RenderTargetView* target : targets)
         bound += target != nullptr;
 
+    // Only the scene pass matters; leave the others before taking the lock.
+    if (bound < kScenePassTargets || !depth) {
+        for (ID3D11RenderTargetView*& target : targets)
+            Drop(target);
+        Drop(depth);
+        return;
+    }
+
     std::scoped_lock lock(g_mutex);
     ID3D11Device* device = nullptr;
     context->GetDevice(&device);
     UINT width = 0;
     UINT height = 0;
 
-    if (!g_failed && bound >= kScenePassTargets && depth && SceneSize(depth, width, height)) {
+    if (!g_failed && SceneSize(depth, width, height)) {
         g_failed = !CreateShared(device) || !CreateLayers(device, width, height);
         if (g_failed)
             logger::Write("chams: could not create the drawing resources");
@@ -232,14 +250,12 @@ void Paint(ID3D11DeviceContext* context, void (*draw)(void*), void* arguments)
             draw(arguments);
             layer.painted = true;
         }
-        ++g_painted;
 
         context->OMSetRenderTargets(D3D11_SIMULTANEOUS_RENDER_TARGET_COUNT, targets, depth);
         context->OMSetDepthStencilState(depthState, stencil);
         context->OMSetBlendState(blend, factor, mask);
         context->PSSetShader(shader, nullptr, 0);
 
-        Drop(visibleOnly);
         Drop(shader);
         Drop(depthState);
         Drop(blend);
@@ -255,24 +271,7 @@ void Composite()
 {
     std::scoped_lock lock(g_mutex);
 
-    // Report once, a few seconds after being switched on, to help if nothing is coloured.
-    static int frames = 0;
     const Settings::Visuals& visuals = g_settings.visuals;
-    if (!visuals.master.IsOn() || (!visuals.chamsHidden && !visuals.chamsVisible && !visuals.chamsLocal)) {
-        frames = 0;
-    } else if (frames <= 300) {
-        const meshes::Counts counts = meshes::TakeCounts();
-        if (++frames == 1) {
-            g_painted = 0;
-        } else if (frames == 300) {
-            logger::Write("chams: last frame %u mesh draws, %u skinned; %u painted in 300 frames", counts.all,
-                          counts.skinned, g_painted);
-            logger::Write("chams: owners unknown %u, player %u, target %u, other %u; closest to player %.2f m",
-                          counts.owners[meshes::kUnknown], counts.owners[meshes::kPlayer],
-                          counts.owners[meshes::kTarget], counts.owners[meshes::kOther], counts.closestToPlayer);
-        }
-    }
-
     ImDrawList* list = ImGui::GetBackgroundDrawList();
     const ImVec2 screen = ImGui::GetIO().DisplaySize;
     g_screen = screen;
@@ -303,6 +302,12 @@ void Release()
     DropLayers();
     Drop(g_shader);
     Drop(g_noDepth);
+    for (auto& [source, state] : g_visibleStates) {
+        if (source)
+            source->Release();
+        state->Release();
+    }
+    g_visibleStates.clear();
 }
 
 } // namespace chams

@@ -17,8 +17,8 @@ Locally (Visual Studio with the C++ workload):
 2. Inject `Hitman2Trainer.dll` into `HITMAN2.exe`.
 3. `Insert` shows or hides the menu, `End` unloads.
 
-Configs are stored in `C:\millionware-hw`, created on first injection. `trainer.log` is written
-next to the DLL.
+Configs and `trainer.log` are stored in `C:\millionware-hw`, created on first injection. The log
+is replaced each time the DLL loads. The Settings tab can add actor and weapon dumps to it.
 
 ## Status
 
@@ -32,7 +32,7 @@ next to the DLL.
 | Flags (target, enforcer, down) | working |
 | Teleport to target | working |
 | Kill all targets, as accidents | working; people only, not objects such as the Sapienza virus |
-| Unlimited bullet piercing | untested |
+| Unlimited bullet piercing | working through most walls; a bullet is removed after 48 hits |
 | Chams (visible, behind walls) | working; some window reflections get painted, and people the game does not draw (indoors) are not shown |
 | Infinite ammo (all firearms you hold) | working |
 | Auto pistol (any single shot firearm) | working |
@@ -42,7 +42,7 @@ next to the DLL.
 
 ## Layout
 
-    src/core      logging
+    src/core      logging, hotkeys and safe memory reads
     src/config    settings and config files
     src/hooks     MinHook wrapper, DX11 overlay and input
     src/features  one file per feature, no raw game access

@@ -30,6 +30,9 @@ struct Settings {
         float chamsVisibleColor[4] = {0.2f, 1.0f, 0.3f, 1.0f};
         float chamsHiddenColor[4] = {1.0f, 0.2f, 0.9f, 1.0f};
         float chamsLocalColor[4] = {0.2f, 0.6f, 1.0f, 1.0f};
+
+        bool EspOn() const { return master.IsOn() && (boxEsp || playerName || healthBar || flags); }
+        bool ChamsOn() const { return master.IsOn() && (chamsVisible || chamsHidden || chamsLocal); }
     } visuals;
 
     struct Misc {

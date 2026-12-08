@@ -1,5 +1,7 @@
 #include "core/log.hpp"
 
+#include <share.h>
+
 #include <cstdarg>
 #include <cstdio>
 #include <mutex>
@@ -14,8 +16,13 @@ std::FILE* g_file = nullptr;
 
 void Open(const std::filesystem::path& directory)
 {
+    const std::filesystem::path path = directory / L"trainer.log";
+    std::error_code error;
+    std::filesystem::remove(path, error); // every run starts with a new file
+
     std::scoped_lock lock(g_mutex);
-    _wfopen_s(&g_file, (directory / L"trainer.log").c_str(), L"w");
+    // Others may read it while the game is running.
+    g_file = _wfsopen(path.c_str(), L"w", _SH_DENYWR);
 }
 
 void Close()

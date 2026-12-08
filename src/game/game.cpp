@@ -1,5 +1,6 @@
 #include "game/game.hpp"
 
+#include "config/settings.hpp"
 #include "core/hex.hpp"
 #include "core/log.hpp"
 #include "core/memory.hpp"
@@ -106,6 +107,11 @@ bool IsDown(std::uintptr_t actor)
     return ReadOr<int>(actor + offsets::actor::kLifeState) == offsets::actor::kUnconscious;
 }
 
+bool IsTarget(std::uintptr_t actor)
+{
+    return (ReadOr<std::uint8_t>(actor + offsets::actor::kRoleFlags) & offsets::actor::kContractTarget) != 0;
+}
+
 bool ReadActor(const ActorRef& ref, Actor& actor)
 {
     namespace field = offsets::actor;
@@ -120,7 +126,7 @@ bool ReadActor(const ActorRef& ref, Actor& actor)
     actor.name = ReadString(ref.actor + field::kName);
     // The game's own data has '?' where accented letters were lost. Most were an accented e.
     std::replace(actor.name.begin(), actor.name.end(), '?', 'e');
-    actor.isTarget = (ReadOr<std::uint8_t>(ref.actor + field::kRoleFlags) & field::kContractTarget) != 0;
+    actor.isTarget = IsTarget(ref.actor);
 
     float hitPoints = 0;
     if (Read(ref.actor + field::kHitPoints, hitPoints))
@@ -153,26 +159,9 @@ bool Install()
     return !IsKnownBuild() || (weapons::Install(&PlayerEntity) && bots::Install(&PlayerEntity) && meshes::Install());
 }
 
-bool IsSupported(Feature feature)
+bool IsAvailable()
 {
-    switch (feature) {
-    case Feature::InfiniteAmmo:
-    case Feature::AutoPistol:
-    case Feature::NoSpread:
-    case Feature::NoRecoil:
-    case Feature::FreezeBots:
-    case Feature::NoBotAction:
-    case Feature::SuperStealth:
-    case Feature::Actors:
-    case Feature::Targets:
-    case Feature::Health:
-    case Feature::Flags:
-    case Feature::Teleport:
-    case Feature::Chams:
-        return IsKnownBuild();
-    default:
-        return false;
-    }
+    return IsKnownBuild();
 }
 
 void Update()
@@ -184,28 +173,35 @@ void Update()
 
     if (!IsKnownBuild())
         return;
+
+    // Walking every actor is only worth it for the features that use the result.
+    const bool forBots = g_settings.misc.freezeBots || g_settings.misc.superStealth.IsOn();
+    const bool forChams = g_settings.visuals.ChamsOn();
+
     // Downed actors are kept apart: they must still finish falling when bots are frozen.
     std::vector<std::uintptr_t> standing;
     std::vector<std::uintptr_t> bodies;
-    for (const ActorRef& ref : ActiveActors()) {
-        if (IsDown(ref.actor))
-            bodies.push_back(ref.entity);
-        else
-            standing.push_back(ref.actor);
-    }
-    bots::Update(standing, std::move(bodies));
-
     std::vector<meshes::Character> characters;
+
     Vec3 position;
-    if (const std::uintptr_t player = PlayerEntity(); player && ReadPosition(player, position))
-        characters.push_back({position, meshes::kPlayer});
-    for (const ActorRef& ref : ActiveActors()) {
-        if (!ReadPosition(ref.entity, position))
-            continue;
-        const bool target =
-            (ReadOr<std::uint8_t>(ref.actor + offsets::actor::kRoleFlags) & offsets::actor::kContractTarget) != 0;
-        characters.push_back({position, target ? meshes::kTarget : meshes::kOther});
+    if (forChams) {
+        if (const std::uintptr_t player = PlayerEntity(); player && ReadPosition(player, position))
+            characters.push_back({position, meshes::kPlayer});
     }
+    if (forBots || forChams) {
+        for (const ActorRef& ref : ActiveActors()) {
+            if (forBots) {
+                if (IsDown(ref.actor))
+                    bodies.push_back(ref.entity);
+                else
+                    standing.push_back(ref.actor);
+            }
+            if (forChams && ReadPosition(ref.entity, position))
+                characters.push_back({position, IsTarget(ref.actor) ? meshes::kTarget : meshes::kOther});
+        }
+    }
+
+    bots::Update(standing, std::move(bodies));
     meshes::SetCharacters(std::move(characters));
 }
 

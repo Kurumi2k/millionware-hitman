@@ -1,7 +1,6 @@
 #include "game/bots.hpp"
 
 #include "config/settings.hpp"
-#include "core/log.hpp"
 #include "core/memory.hpp"
 #include "game/entity.hpp"
 #include "game/offsets.hpp"
@@ -56,11 +55,8 @@ void UpdatePerception()
 {
     namespace field = offsets::perception;
     static std::vector<std::uintptr_t> hidden; // records this has switched off
-    static bool reported = false;
 
     const bool hide = g_settings.misc.superStealth.IsOn();
-    if (!hide)
-        reported = false;
     if (!hide && hidden.empty())
         return;
 
@@ -72,8 +68,6 @@ void UpdatePerception()
         return;
 
     const auto setPerceptible = reinterpret_cast<SetPerceptibleFn*>(base + field::kSetPerceptibleRva);
-    int playerRecords = 0;
-    int bodyRecords = 0;
     std::shared_lock lock(g_mutex);
     // Only records still in the registry are touched, so none can be stale.
     for (std::uint32_t i = 0; i < count; ++i) {
@@ -99,7 +93,6 @@ void UpdatePerception()
             }
             continue;
         }
-        ++(isPlayer ? playerRecords : bodyRecords);
         if (memory::ReadOr<std::uint8_t>(record + field::kPerceptible)) {
             setPerceptible(record, false);
             if (known == hidden.end())
@@ -107,12 +100,8 @@ void UpdatePerception()
         }
     }
 
-    if (!hide) {
+    if (!hide)
         hidden.clear();
-    } else if (!reported) {
-        logger::Write("super stealth: %d player and %d body records among %u", playerRecords, bodyRecords, count);
-        reported = true;
-    }
 }
 
 // Runs on the game's update thread, as the game's own scripted deaths do.
@@ -128,8 +117,6 @@ void KillVictims()
         std::uint64_t item[2] = {};
         std::uint64_t setpiece = 0;
         kill(actor, item, &setpiece, 0, 0);
-        logger::Write("accident kill: %llX now has %.0f hit points", static_cast<unsigned long long>(actor),
-                      memory::ReadOr<float>(actor + offsets::actor::kHitPoints));
     }
 }
 
@@ -197,15 +184,6 @@ void Update(const std::vector<std::uintptr_t>& actors, std::vector<std::uintptr_
                 animations.push_back(animation - offsets::bots::kMorphemeInterface);
         }
         std::sort(animations.begin(), animations.end());
-    }
-
-    // Report once per activation, to help if bots keep moving.
-    static bool reported = false;
-    if (!Frozen()) {
-        reported = false;
-    } else if (!reported && !actors.empty()) {
-        logger::Write("freeze bots: %zu of %zu actors have an animation to stop", animations.size(), actors.size());
-        reported = true;
     }
 
     std::unique_lock lock(g_mutex);

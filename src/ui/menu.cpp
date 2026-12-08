@@ -19,8 +19,6 @@
 namespace menu {
 namespace {
 
-using game::Feature;
-
 // Each tab has a tall box on the left and two stacked boxes on the right.
 constexpr float kLeftX = 29.0f;
 constexpr float kRightX = 264.0f;
@@ -51,19 +49,12 @@ void RowColor(const char* label, float edge, float y, float (&color)[4])
     ImGui::PopID();
 }
 
-void Soon(float edge, float y)
-{
-    widgets::Text(edge - ImGui::CalcTextSize("soon").x, y, theme::kDim, "soon");
-}
-
 // A feature row with a hotkey. Greyed out if unsupported.
 void KeyRow(const char* label, float x, float edge, float y, Toggle& toggle, bool supported = true)
 {
     widgets::Checkbox(label, x, y, toggle.enabled, supported);
     if (supported)
         widgets::Hotkey(toggle, edge, y);
-    else
-        Soon(edge, y);
 }
 
 // A feature row without a hotkey, optionally with a colour.
@@ -73,8 +64,6 @@ void Row(const char* label, float x, float edge, float y, bool& value, bool supp
     widgets::Checkbox(label, x, y, value, supported);
     if (color)
         RowColor(label, edge, y, *color);
-    if (!supported)
-        Soon(color ? edge - 23 : edge, y);
 }
 
 float RowY(int row)
@@ -98,11 +87,11 @@ void AssistanceTab()
     RightTopGroup("Other");
     RightBottomGroup("Info");
 
-    LeftRow(0, "Infinite ammo", weapon.infiniteAmmo, game::IsSupported(Feature::InfiniteAmmo));
-    KeyRow("Auto pistol", kLeftX, kLeftEdge, RowY(1), weapon.autoPistol, game::IsSupported(Feature::AutoPistol));
-    LeftRow(2, "No spread", weapon.noSpread, game::IsSupported(Feature::NoSpread));
-    LeftRow(3, "No recoil", weapon.noRecoil, game::IsSupported(Feature::NoRecoil));
-    LeftRow(4, "Unlimited piercing", weapon.piercing, game::IsSupported(Feature::InfiniteAmmo));
+    LeftRow(0, "Infinite ammo", weapon.infiniteAmmo, game::IsAvailable());
+    KeyRow("Auto pistol", kLeftX, kLeftEdge, RowY(1), weapon.autoPistol, game::IsAvailable());
+    LeftRow(2, "No spread", weapon.noSpread, game::IsAvailable());
+    LeftRow(3, "No recoil", weapon.noRecoil, game::IsAvailable());
+    LeftRow(4, "Unlimited piercing", weapon.piercing, game::IsAvailable());
 
     widgets::Text(kRightX, 253, theme::kDim, "Right click a [key] for its mode.");
     widgets::Text(kRightX, 268, theme::kDim, "Escape clears a key.");
@@ -120,7 +109,7 @@ void VisualsTab()
     LeftRow(2, "Player name", visuals.playerName);
     LeftRow(3, "Health bar", visuals.healthBar);
     LeftRow(4, "Flags", visuals.flags);
-    LeftRow(5, "Targets only", visuals.targetsOnly, game::IsSupported(Feature::Targets), &visuals.targetColor);
+    LeftRow(5, "Targets only", visuals.targetsOnly, game::IsAvailable(), &visuals.targetColor);
     LeftRow(6, "Show downed NPCs", visuals.showDowned);
     static const std::vector<std::string> boxStyles = {"Full", "Corners", "Rounded"};
     static const std::vector<std::string> healthPositions = {"Left", "Right", "Bottom"};
@@ -128,7 +117,7 @@ void VisualsTab()
     widgets::Combo("##healthpos", "Health bar position", kRightX, 123, kControlWidth, healthPositions,
                    visuals.healthPosition);
 
-    const bool chams = game::IsSupported(Feature::Chams);
+    const bool chams = game::IsAvailable();
     RightRow(253, "Visible", visuals.chamsVisible, chams, &visuals.chamsVisibleColor);
     RightRow(268, "Behind walls", visuals.chamsHidden, chams, &visuals.chamsHiddenColor);
     RightRow(283, "Local player", visuals.chamsLocal, chams, &visuals.chamsLocalColor);
@@ -166,7 +155,7 @@ void KillTargetsButton()
     static double until = 0.0;
 
     if (widgets::Button("##kill_targets", "Kill all targets", kLeftX + 16, 140, kControlWidth) &&
-        game::IsSupported(Feature::Targets)) {
+        game::IsAvailable()) {
         killed = game::KillTargets();
         until = ImGui::GetTime() + 3.0;
     }
@@ -190,9 +179,9 @@ void MiscTab()
     KeyRow("Speedhack", kLeftX, kLeftEdge, RowY(0), misc.speedhack);
     widgets::Slider("##speed", "Speed", 45, 101, 136, misc.speed, 0.1f, 10.0f);
 
-    KeyRow("Super stealth", kRightX, kRightEdge, 86, misc.superStealth, game::IsSupported(Feature::SuperStealth));
-    RightRow(101, "Freeze bots", misc.freezeBots, game::IsSupported(Feature::FreezeBots));
-    RightRow(116, "No bot action", misc.noBotAction, game::IsSupported(Feature::NoBotAction));
+    KeyRow("Super stealth", kRightX, kRightEdge, 86, misc.superStealth, game::IsAvailable());
+    RightRow(101, "Freeze bots", misc.freezeBots, game::IsAvailable());
+    RightRow(116, "No bot action", misc.noBotAction, game::IsAvailable());
 
     TeleportBox();
     KillTargetsButton();

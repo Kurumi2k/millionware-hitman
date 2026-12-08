@@ -6,24 +6,8 @@
 // The only place features learn about HITMAN 2. Nothing outside src/game touches game memory.
 namespace game {
 
-enum class Feature {
-    Actors,  // ESP boxes and names
-    Targets, // knowing which actors are mission targets
-    Health,
-    Flags,
-    InfiniteAmmo,
-    AutoPistol,
-    NoSpread,
-    NoRecoil,
-    Chams,
-    SuperStealth,
-    Teleport,
-    FreezeBots,
-    NoBotAction,
-};
-
-// False until the feature has been implemented against the game; the menu greys it out.
-bool IsSupported(Feature feature);
+// False on a game build the offsets were not made for; the menu greys features out.
+bool IsAvailable();
 
 struct Vec3 {
     float x = 0, y = 0, z = 0;

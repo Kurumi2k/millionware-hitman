@@ -7,6 +7,7 @@
 #include <timeapi.h>
 
 #include <algorithm>
+#include <atomic>
 #include <mutex>
 #include <shared_mutex>
 
@@ -43,9 +44,14 @@ struct Clock {
 std::shared_mutex g_mutex;
 double g_speed = 1.0;
 Clock g_qpc, g_tick, g_tick64, g_multimedia;
+// False until the speed is first changed. Until then every fake clock equals the real one.
+std::atomic<bool> g_altered{false};
 
 long long Scale(const Clock& clock, long long real)
 {
+    // The game reads these clocks constantly, so skip the lock while it makes no difference.
+    if (!g_altered.load(std::memory_order_acquire))
+        return real;
     std::shared_lock lock(g_mutex);
     return clock.At(real, g_speed);
 }
@@ -107,10 +113,10 @@ void Update()
     const double wanted =
         g_settings.misc.speedhack.IsOn() ? std::clamp(static_cast<double>(g_settings.misc.speed), 0.1, 10.0) : 1.0;
 
-    std::unique_lock lock(g_mutex);
-    if (wanted == g_speed)
+    if (wanted == g_speed) // only this thread writes it
         return;
 
+    std::unique_lock lock(g_mutex);
     LARGE_INTEGER counter{};
     g_originalQpc(&counter);
     g_qpc.Rebase(counter.QuadPart, g_speed);
@@ -118,6 +124,7 @@ void Update()
     g_tick64.Rebase(static_cast<long long>(g_originalTickCount64()), g_speed);
     g_multimedia.Rebase(g_originalTimeGetTime(), g_speed);
     g_speed = wanted;
+    g_altered.store(true, std::memory_order_release);
 }
 
 } // namespace speedhack

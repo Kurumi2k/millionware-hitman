@@ -7,25 +7,17 @@
 
 #include <Windows.h>
 
-#include <filesystem>
-
 namespace {
 
 constexpr wchar_t kConfigDirectory[] = L"C:\\millionware-hw";
 
-// The log lives next to the DLL.
-std::filesystem::path ModuleDirectory(HMODULE module)
-{
-    wchar_t path[MAX_PATH]{};
-    GetModuleFileNameW(module, path, MAX_PATH);
-    return std::filesystem::path(path).parent_path();
-}
-
 DWORD WINAPI MainThread(LPVOID parameter)
 {
     const auto module = static_cast<HMODULE>(parameter);
-    logger::Open(ModuleDirectory(module));
-    if (!config::SetDirectory(kConfigDirectory))
+    // Configs and the log share one folder.
+    const bool haveDirectory = config::SetDirectory(kConfigDirectory);
+    logger::Open(config::Directory());
+    if (!haveDirectory)
         logger::Write("could not create the config folder, configs will not save");
 
     if (hook::Initialize()) {

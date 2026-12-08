@@ -1,12 +1,11 @@
 #include "game/meshes.hpp"
 
+#include "config/settings.hpp"
 #include "core/memory.hpp"
 #include "game/entity.hpp"
 #include "game/offsets.hpp"
 #include "hooks/hook.hpp"
 
-#include <atomic>
-#include <cmath>
 #include <cstdint>
 #include <mutex>
 #include <shared_mutex>
@@ -29,10 +28,6 @@ DrawMeshFn* g_originalDrawInstanced = nullptr;
 thread_local bool t_skinned = false;
 thread_local Owner t_owner = kUnknown;
 thread_local std::uintptr_t t_transform = 0; // of the mesh whose constants were last written
-std::atomic<unsigned> g_all{0};
-std::atomic<unsigned> g_skinned{0};
-std::atomic<unsigned> g_owners[kOwners] = {};
-std::atomic<float> g_closestToPlayer{-1.0f};
 
 std::shared_mutex g_mutex; // characters are set on the render thread, read while drawing
 std::vector<Character> g_characters;
@@ -55,16 +50,13 @@ Owner FindOwner()
         return kUnknown;
 
     Owner owner = kUnknown;
-    float nearest = 0.8f; // metres across the ground
+    float nearest = 0.8f * 0.8f; // squared distance across the ground, in metres
     std::shared_lock lock(g_mutex);
     for (const Character& character : g_characters) {
-        const float across = std::hypot(at.x - character.feet.x, at.y - character.feet.y);
-        if (character.owner == kPlayer) {
-            const float closest = g_closestToPlayer.load();
-            if (closest < 0 || across < closest)
-                g_closestToPlayer = across;
-        }
+        const float x = at.x - character.feet.x;
+        const float y = at.y - character.feet.y;
         const float up = at.z - character.feet.z;
+        const float across = x * x + y * y;
         if (across < nearest && up > -1.0f && up < 2.2f) {
             nearest = across;
             owner = character.owner;
@@ -86,12 +78,11 @@ bool IsSkinned(std::uintptr_t entry)
 void Run(DrawMeshFn* original, void* context, std::uintptr_t entry, std::uintptr_t third, std::uintptr_t fourth,
          bool single)
 {
-    t_skinned = IsSkinned(entry);
-    g_all.fetch_add(1, std::memory_order_relaxed);
-    if (t_skinned) {
-        t_owner = single ? FindOwner() : kUnknown;
-        g_skinned.fetch_add(1, std::memory_order_relaxed);
-        g_owners[t_owner].fetch_add(1, std::memory_order_relaxed);
+    // This runs for every mesh in the scene, so do nothing unless chams need the answer.
+    if (g_settings.visuals.ChamsOn()) {
+        t_skinned = IsSkinned(entry);
+        if (t_skinned)
+            t_owner = single ? FindOwner() : kUnknown;
     }
     original(context, entry, third, fourth);
     t_skinned = false;
@@ -144,14 +135,6 @@ void SetCharacters(std::vector<Character> characters)
 {
     std::unique_lock lock(g_mutex);
     g_characters.swap(characters);
-}
-
-Counts TakeCounts()
-{
-    Counts counts{g_all.exchange(0), g_skinned.exchange(0), {}, g_closestToPlayer.exchange(-1.0f)};
-    for (int i = 0; i < kOwners; ++i)
-        counts.owners[i] = g_owners[i].exchange(0);
-    return counts;
 }
 
 } // namespace meshes

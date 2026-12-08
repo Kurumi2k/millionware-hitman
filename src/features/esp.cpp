@@ -104,7 +104,7 @@ void DrawActor(const game::Actor& actor, ImVec2 head, ImVec2 feet)
 void Draw()
 {
     const Settings::Visuals& visuals = g_settings.visuals;
-    if (!visuals.master.IsOn() || (!visuals.boxEsp && !visuals.playerName && !visuals.healthBar && !visuals.flags))
+    if (!visuals.EspOn())
         return;
 
     const ImVec2 screen = ImGui::GetIO().DisplaySize;
@@ -112,11 +112,8 @@ void Draw()
         return game::WorldToScreen(world, screen.x, screen.y, out.x, out.y);
     };
 
-    // A saved "targets only" must not hide everyone while targets cannot be identified.
-    const bool targetsOnly = visuals.targetsOnly && game::IsSupported(game::Feature::Targets);
-
     for (const game::Actor& actor : game::ReadActors()) {
-        if (targetsOnly && !actor.isTarget)
+        if (visuals.targetsOnly && !actor.isTarget)
             continue;
         if (!visuals.showDowned && (actor.flags & game::kDown))
             continue;

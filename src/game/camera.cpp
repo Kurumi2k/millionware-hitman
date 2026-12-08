@@ -42,17 +42,24 @@ InstanceFinder g_camera("ZHM5MainCamera", [](std::uintptr_t address) {
     return ReadView(address, view);
 });
 
+// This frame's view, read once however many points are projected with it.
+View g_view{};
+bool g_haveView = false;
+
 } // namespace
 
 void Update(bool inMission)
 {
     g_camera.Update(inMission);
+    const std::uintptr_t address = g_camera.Get();
+    g_haveView = address && ReadView(address, g_view);
 }
 
 bool Get(View& out)
 {
-    const std::uintptr_t address = g_camera.Get();
-    return address && ReadView(address, out);
+    if (g_haveView)
+        out = g_view;
+    return g_haveView;
 }
 
 std::uintptr_t Address()

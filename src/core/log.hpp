@@ -3,7 +3,7 @@
 
 namespace logger {
 
-// Opens trainer.log inside `directory`, truncating any previous run.
+// Starts a new trainer.log inside `directory`, deleting the previous one.
 void Open(const std::filesystem::path& directory);
 void Close();
 

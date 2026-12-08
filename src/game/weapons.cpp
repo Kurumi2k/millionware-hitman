@@ -174,9 +174,9 @@ void EndBullet(std::uintptr_t projectile)
     auto* start = reinterpret_cast<float*>(projectile + offsets::bullet::kStart);
     std::fill_n(start, 3, 1.0e9f);
 
-    static int reports = 0;
-    if (reports < 5) {
-        ++reports;
+    static bool reported = false;
+    if (!reported) {
+        reported = true;
         logger::Write("piercing: ended a bullet after %d hits", kMaxHits);
     }
 }
@@ -191,14 +191,6 @@ void HookedImpact(std::uintptr_t projectile, float time, void* hit, void* positi
             HasHitTooMuch(projectile)) {
             EndBullet(projectile);
             t_piercing = false;
-        }
-
-        // Report the first few, to help if bullets still stop.
-        static int reports = 0;
-        if (reports < 5) {
-            ++reports;
-            logger::Write("piercing: impact, shooter %llX, player %llX", static_cast<unsigned long long>(shooter),
-                          static_cast<unsigned long long>(player));
         }
     }
     g_originalImpact(projectile, time, hit, position);
