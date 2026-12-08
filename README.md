@@ -1,0 +1,40 @@
+# HITMAN 2 (2018) offline trainer
+
+Internal DLL for game version 2.72, DirectX 11, using Dear ImGui and MinHook. For offline play only.
+
+## Build
+
+Push to GitHub. The `build` workflow produces `Hitman2Trainer.dll` as a downloadable artifact.
+
+Locally (Visual Studio with the C++ workload):
+
+    cmake -S . -B build -A x64
+    cmake --build build --config Release
+
+## Use
+
+1. Select DirectX 11 in the game launcher and play offline.
+2. Inject `Hitman2Trainer.dll` into `HITMAN2.exe`.
+3. `Insert` shows or hides the menu, `End` unloads.
+
+`trainer.log` and `configs/` are created next to the DLL.
+
+## Status
+
+| Feature | State |
+| --- | --- |
+| Overlay, menu, configs | written |
+| Speedhack | written (scales the Windows clocks) |
+| Box / health bar / flags / targets-only ESP | drawing written, preview only: no actor data yet |
+| Chams | not implemented |
+| Infinite ammo, auto pistol, no spread, no recoil | not implemented |
+| Airwalk, super stealth, teleport, freeze bots, no bot action | not implemented |
+
+## Layout
+
+    src/core      logging
+    src/config    settings and config files
+    src/hooks     MinHook wrapper, DX11 overlay and input
+    src/features  one file per feature, no raw game access
+    src/game      everything that touches HITMAN 2 memory
+    src/ui        the menu (replaceable)
