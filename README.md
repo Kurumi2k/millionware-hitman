@@ -31,7 +31,8 @@ next to the DLL.
 | Health bar, targets-only ESP | working |
 | Flags (target, enforcer, down) | working |
 | Teleport to target | working |
-| Kill all targets, as accidents | untested |
+| Kill all targets, as accidents | working; people only, not objects such as the Sapienza virus |
+| Unlimited bullet piercing | untested |
 | Chams (visible, behind walls) | working; some window reflections get painted, and people the game does not draw (indoors) are not shown |
 | Infinite ammo (all firearms you hold) | working |
 | Auto pistol (any single shot firearm) | working |

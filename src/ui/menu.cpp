@@ -102,6 +102,7 @@ void AssistanceTab()
     KeyRow("Auto pistol", kLeftX, kLeftEdge, RowY(1), weapon.autoPistol, game::IsSupported(Feature::AutoPistol));
     LeftRow(2, "No spread", weapon.noSpread, game::IsSupported(Feature::NoSpread));
     LeftRow(3, "No recoil", weapon.noRecoil, game::IsSupported(Feature::NoRecoil));
+    LeftRow(4, "Unlimited piercing", weapon.piercing, game::IsSupported(Feature::InfiniteAmmo));
 
     widgets::Text(kRightX, 253, theme::kDim, "Right click a [key] for its mode.");
     widgets::Text(kRightX, 268, theme::kDim, "Escape clears a key.");

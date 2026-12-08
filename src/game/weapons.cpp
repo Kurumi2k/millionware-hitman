@@ -1,6 +1,7 @@
 #include "game/weapons.hpp"
 
 #include "config/settings.hpp"
+#include "core/log.hpp"
 #include "core/memory.hpp"
 #include "game/entity.hpp"
 #include "game/offsets.hpp"
@@ -24,6 +25,10 @@ using ShotDirectionFn = float*(std::uintptr_t weapon, float* direction, const fl
 // Only ever called for the player.
 using PlayerRecoilFn = void(std::uintptr_t hitman, void* item);
 
+using ImpactFn = void(std::uintptr_t projectile, float time, void* hit, void* position);
+using MaterialCostFn = float(std::uintptr_t material);
+using MaterialPierceableFn = bool(std::uintptr_t material);
+
 constexpr int kUntilReleased = 1 << 30; // releasing the trigger overwrites the shot count
 
 PlayerEntity g_playerEntity = nullptr;
@@ -33,6 +38,12 @@ StartFiringFn* g_originalStartFiring = nullptr;
 FireRoundFn* g_originalFireRound = nullptr;
 ShotDirectionFn* g_originalShotDirection = nullptr;
 PlayerRecoilFn* g_originalPlayerRecoil = nullptr;
+ImpactFn* g_originalImpact = nullptr;
+MaterialCostFn* g_originalMaterialCost = nullptr;
+MaterialPierceableFn* g_originalMaterialPierceable = nullptr;
+
+// Set while this thread is handling an impact of one of the player's bullets.
+thread_local bool t_piercing = false;
 
 bool IsHeldByPlayer(std::uintptr_t firearm)
 {
@@ -124,6 +135,35 @@ void HookedPlayerRecoil(std::uintptr_t hitman, void* item)
         g_originalPlayerRecoil(hitman, item);
 }
 
+void HookedImpact(std::uintptr_t projectile, float time, void* hit, void* position)
+{
+    if (g_settings.weapon.piercing) {
+        const std::uintptr_t player = g_playerEntity();
+        const auto shooter = memory::ReadOr<std::uintptr_t>(projectile + offsets::bullet::kShooter);
+        t_piercing = player && shooter == player;
+
+        // Report the first few, to help if bullets still stop.
+        static int reports = 0;
+        if (reports < 5) {
+            ++reports;
+            logger::Write("piercing: impact, shooter %llX, player %llX", static_cast<unsigned long long>(shooter),
+                          static_cast<unsigned long long>(player));
+        }
+    }
+    g_originalImpact(projectile, time, hit, position);
+    t_piercing = false;
+}
+
+float HookedMaterialCost(std::uintptr_t material)
+{
+    return t_piercing ? 0.0f : g_originalMaterialCost(material);
+}
+
+bool HookedMaterialPierceable(std::uintptr_t material)
+{
+    return t_piercing || g_originalMaterialPierceable(material);
+}
+
 } // namespace
 
 bool Install(PlayerEntity playerEntity)
@@ -142,7 +182,14 @@ bool Install(PlayerEntity playerEntity)
            hook::Create("ShotDirection", reinterpret_cast<void*>(base + offsets::weapon::kShotDirectionRva),
                         &HookedShotDirection, g_originalShotDirection) &&
            hook::Create("PlayerRecoil", reinterpret_cast<void*>(base + offsets::weapon::kPlayerRecoilRva),
-                        &HookedPlayerRecoil, g_originalPlayerRecoil);
+                        &HookedPlayerRecoil, g_originalPlayerRecoil) &&
+           hook::Create("BulletImpact", reinterpret_cast<void*>(base + offsets::bullet::kImpactRva), &HookedImpact,
+                        g_originalImpact) &&
+           hook::Create("MaterialCost", reinterpret_cast<void*>(base + offsets::bullet::kMaterialCostRva),
+                        &HookedMaterialCost, g_originalMaterialCost) &&
+           hook::Create("MaterialPierceable",
+                        reinterpret_cast<void*>(base + offsets::bullet::kMaterialPierceableRva),
+                        &HookedMaterialPierceable, g_originalMaterialPierceable);
 }
 
 } // namespace weapons

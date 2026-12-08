@@ -107,6 +107,16 @@ constexpr int kFullAuto = 1;
 constexpr std::size_t kShotsToFire = 0x7E8;          // int, for the current trigger pull
 } // namespace weapon
 
+namespace bullet { // ZHM5Projectile
+// void(projectile, float time, hit*, position*): decides whether a bullet stops at what it hit
+constexpr std::uintptr_t kImpactRva = 0x39B850;
+// float(material*) and bool(material*): the energy a surface takes from a bullet passing
+// through, and whether it can be passed through at all. Only the impact handler calls them.
+constexpr std::uintptr_t kMaterialCostRva = 0x34A580;
+constexpr std::uintptr_t kMaterialPierceableRva = 0x34F0B0;
+constexpr std::size_t kShooter = 0x28; // entity of the character who fired
+} // namespace bullet
+
 namespace spatial {
 constexpr std::size_t kWorldMatrix = 0x20; // float[12]: x axis, y axis, z axis, position
 }

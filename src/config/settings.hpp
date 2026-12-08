@@ -8,6 +8,7 @@ struct Settings {
         Toggle autoPistol;
         bool noSpread = false;
         bool noRecoil = false;
+        bool piercing = false; // the player's bullets pass through everything
     } weapon;
 
     struct Visuals {
@@ -49,6 +50,7 @@ struct Settings {
         visit("weapon.auto_pistol", weapon.autoPistol);
         visit("weapon.no_spread", weapon.noSpread);
         visit("weapon.no_recoil", weapon.noRecoil);
+        visit("weapon.piercing", weapon.piercing);
 
         visit("visuals.master", visuals.master);
         visit("visuals.box_esp", visuals.boxEsp);
