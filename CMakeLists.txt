@@ -51,6 +51,7 @@ add_library(Hitman2Trainer SHARED
     src/game/game.cpp
     src/game/instance_finder.cpp
     src/game/rtti.cpp
+    src/game/weapon_dump.cpp
     src/hooks/hook.cpp
     src/hooks/renderer.cpp
     src/ui/menu.cpp)

@@ -64,4 +64,7 @@ std::string Status();
 // Writes every active actor, including its raw memory, to the log.
 void DumpActors();
 
+// Writes the raw memory of the player and weapon objects to the log. Takes a few seconds.
+void DumpWeapons();
+
 } // namespace game

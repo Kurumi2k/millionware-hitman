@@ -1,5 +1,6 @@
 #include "game/game.hpp"
 
+#include "core/hex.hpp"
 #include "core/log.hpp"
 #include "core/memory.hpp"
 #include "game/camera.hpp"
@@ -262,16 +263,7 @@ void DumpActors()
                       ReadOr<int>(ref.actor + offsets::actor::kGroup), havePosition ? 1 : 0, position.x,
                       position.y, position.z, ReadOr<float>(ref.actor + offsets::actor::kHitPoints));
 
-        std::vector<std::uint8_t> bytes(offsets::actor::kSize);
-        if (!memory::ReadBytes(ref.actor, bytes.data(), bytes.size()))
-            continue;
-        std::string hex;
-        hex.reserve(bytes.size() * 2);
-        for (const std::uint8_t byte : bytes) {
-            hex += "0123456789ABCDEF"[byte >> 4];
-            hex += "0123456789ABCDEF"[byte & 15];
-        }
-        logger::Write("raw %zu %s", i, hex.c_str());
+        logger::Write("raw %zu %s", i, memory::Hex(ref.actor, offsets::actor::kSize).c_str());
     }
     logger::Write("=== end of dump ===");
 }

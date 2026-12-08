@@ -154,6 +154,8 @@ void DebugTab()
     ImGui::TextUnformatted(game::Status().c_str());
     if (ImGui::Button("Dump actors to trainer.log"))
         game::DumpActors();
+    if (ImGui::Button("Dump weapons to trainer.log (takes a few seconds)"))
+        game::DumpWeapons();
     ImGui::Separator();
 
     static int selected = 0;
