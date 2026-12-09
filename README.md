@@ -39,3 +39,10 @@ is replaced each time the DLL loads. The Settings tab can add actor and weapon d
     src/features  one file per feature, no raw game access
     src/game      everything that touches HITMAN 2 memory
     src/ui        theme, widgets, watermark and menu layout
+
+
+## Images
+<img width="519" height="428" alt="1" src="https://github.com/user-attachments/assets/3c166675-d606-4ff0-996d-da6acb75551e" />
+<img width="287" height="333" alt="image" src="https://github.com/user-attachments/assets/6fdc355f-2fb1-479e-9129-51def0e1c7c9" />
+
+
