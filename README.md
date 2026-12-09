@@ -1,10 +1,10 @@
-# HITMAN 2 (2018) offline trainer
+# HITMAN 2 (2018) Internal Cheat
 
 Internal DLL for game version 2.72, DirectX 11, using Dear ImGui and MinHook. Vibecoded with Claude Code in 4 hours.
 
 ## Use
 
-1. Select DirectX 11 in the game launcher and play offline.
+1. Select DirectX 11 in the game launcher.
 2. Inject `millionware-hitman.dll` into `HITMAN2.exe`.
 3. `Insert` shows or hides the menu, `End` unloads.
 
