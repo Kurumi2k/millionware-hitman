@@ -2,7 +2,9 @@
 
 Internal DLL for game version 2.72, DirectX 11, using Dear ImGui and MinHook, vibecoded with Claude Code.
 
+## Please read
 🚨 Use at your own risk. 🚨
+I also want to make it clear this is not affiliated with millionware.vip / any other millionware products. I liked the old menu for millionware v1 csgo cheat so I decided to recreate and use it
 
 ## Use
 
