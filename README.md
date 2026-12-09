@@ -1,6 +1,8 @@
 # HITMAN 2 (2018) Internal Cheat
 
-Internal DLL for game version 2.72, DirectX 11, using Dear ImGui and MinHook. Vibecoded with Claude Code in 4 hours.
+Internal DLL for game version 2.72, DirectX 11, using Dear ImGui and MinHook, vibecoded with Claude Code.
+
+🚨 Use at your own risk. 🚨
 
 ## Use
 
