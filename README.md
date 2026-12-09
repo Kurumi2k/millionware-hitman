@@ -5,7 +5,7 @@ Internal DLL for game version 2.72, DirectX 11, using Dear ImGui and MinHook. Vi
 ## Use
 
 1. Select DirectX 11 in the game launcher and play offline.
-2. Inject `Hitman2Trainer.dll` into `HITMAN2.exe`.
+2. Inject `millionware-hitman.dll` into `HITMAN2.exe`.
 3. `Insert` shows or hides the menu, `End` unloads.
 
 Configs and `trainer.log` are stored in `C:\millionware-hw`, created on first injection. The log
